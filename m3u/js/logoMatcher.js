@@ -83,6 +83,7 @@ class LogoMatcher {
             // === CETV 系列（中国教育电视台，也叫中国教育1/2/4） ===
             { pattern: /^CETV1/, logo: '中国教育1.png', desc: 'CETV1→中国教育1', priority: 20 },
             { pattern: /^CETV2/, logo: '中国教育2.png', desc: 'CETV2→中国教育2', priority: 20 },
+            { pattern: /^CETV3/, logo: '中国教育3.png', desc: 'CETV3→中国教育3', priority: 20 },
             { pattern: /^CETV4/, logo: '中国教育4.png', desc: 'CETV4→中国教育4', priority: 20 },
 
             // === 卫视4K变体（优先匹配） ===
@@ -2228,6 +2229,17 @@ class LogoMatcher {
 
             // === 江苏（新增-优先级提升，1 项） ===
             { pattern: /^南京文旅纪录/, logo: '江苏/南京文旅纪录.png', desc: '南京文旅纪录', priority: 26 },
+
+            // === 2026-12-06 上游 logo 新增补充 ===
+            { pattern: /^贵州卫视4K-2/, logo: '贵州卫视4K-2.png', desc: '贵州卫视4K-2', priority: 31 },
+            { pattern: /^NBL/, logo: 'NBL.png', desc: 'NBL', priority: 25 },
+            { pattern: /^健康河南/, logo: '河南/健康河南.png', desc: '健康河南', priority: 25 },
+            { pattern: /^辽宁宜佳购物/, logo: '辽宁/辽宁宜佳购物.png', desc: '辽宁宜佳购物', priority: 25 },
+            { pattern: /^沈阳新闻综合/, logo: '辽宁/沈阳新闻综合.png', desc: '沈阳新闻综合', priority: 25 },
+            { pattern: /^盘锦新闻综合/, logo: '辽宁/盘锦新闻综合.png', desc: '盘锦新闻综合', priority: 25 },
+            { pattern: /^盘锦/, logo: '辽宁/盘锦.png', desc: '盘锦', priority: 25 },
+            { pattern: /^阜新新闻综合/, logo: '辽宁/阜新新闻综合.png', desc: '阜新新闻综合', priority: 25 },
+            { pattern: /^阜新/, logo: '辽宁/阜新.png', desc: '阜新', priority: 25 },
         ];
     }
 
