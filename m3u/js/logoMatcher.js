@@ -80,11 +80,11 @@ class LogoMatcher {
             { pattern: /^IPTV法治/, logo: 'IPTV法治.png', desc: 'IPTV法治', priority: 20 },
             { pattern: /^IPTV野外/, logo: 'IPTV野外.png', desc: 'IPTV野外', priority: 20 },
 
-            // === CETV 系列（中国教育电视台，也叫中国教育1/2/4） ===
-            { pattern: /^CETV1/, logo: '中国教育1.png', desc: 'CETV1→中国教育1', priority: 20 },
-            { pattern: /^CETV2/, logo: '中国教育2.png', desc: 'CETV2→中国教育2', priority: 20 },
-            { pattern: /^CETV3/, logo: '中国教育3.png', desc: 'CETV3→中国教育3', priority: 20 },
-            { pattern: /^CETV4/, logo: '中国教育4.png', desc: 'CETV4→中国教育4', priority: 20 },
+            // === CETV 系列（中国教育电视台，也叫中国教育1/2/3/4） ===
+            { pattern: /^CETV\s*1/, logo: '中国教育1.png', desc: 'CETV1→中国教育1', priority: 20 },
+            { pattern: /^CETV\s*2/, logo: '中国教育2.png', desc: 'CETV2→中国教育2', priority: 20 },
+            { pattern: /^CETV\s*3/, logo: '中国教育3.png', desc: 'CETV3→中国教育3', priority: 20 },
+            { pattern: /^CETV\s*4/, logo: '中国教育4.png', desc: 'CETV4→中国教育4', priority: 20 },
 
             // === 卫视4K变体（优先匹配） ===
             { pattern: /^北京卫视4K简化/, logo: '北京卫视4K简化.png', desc: '北京卫视4K简化', priority: 30 },
@@ -99,7 +99,7 @@ class LogoMatcher {
             { pattern: /^湖南卫视4K/, logo: '湖南卫视4K.png', desc: '湖南卫视4K', priority: 30 },
             { pattern: /^天津卫视4K/, logo: '天津卫视4K.png', desc: '天津卫视4K', priority: 30 },
             { pattern: /^江西卫视4K/, logo: '江西卫视4K.png', desc: '江西卫视4K', priority: 30 },
-            { pattern: /^贵州卫视4K/, logo: '贵州卫视4K.png', desc: '贵州卫视4K', priority: 30 },
+            { pattern: /^贵州卫视[-\s]?4K/, logo: '贵州卫视4K.png', desc: '贵州卫视4K', priority: 30 },
             { pattern: /^辽宁卫视4K/, logo: '辽宁卫视4K.png', desc: '辽宁卫视4K', priority: 30 },
             { pattern: /^重庆卫视4K/, logo: '重庆卫视4K.png', desc: '重庆卫视4K', priority: 30 },
 
@@ -192,9 +192,10 @@ class LogoMatcher {
             // === 纯中文频道名匹配（清洗后名称，无需$结尾） ===
             { pattern: /^中华特产/, logo: '中华特产.png', desc: '中华特产', priority: 20 },
             { pattern: /^中国交通/, logo: '中国交通.png', desc: '中国交通', priority: 20 },
-            { pattern: /^中国教育1/, logo: '中国教育1.png', desc: '中国教育1', priority: 20 },
-            { pattern: /^中国教育2/, logo: '中国教育2.png', desc: '中国教育2', priority: 20 },
-            { pattern: /^中国教育4/, logo: '中国教育4.png', desc: '中国教育4', priority: 20 },
+            { pattern: /^中国教育[-\s]*1/, logo: '中国教育1.png', desc: '中国教育1', priority: 20 },
+            { pattern: /^中国教育[-\s]*2/, logo: '中国教育2.png', desc: '中国教育2', priority: 20 },
+            { pattern: /^中国教育[-\s]*3/, logo: '中国教育3.png', desc: '中国教育3', priority: 20 },
+            { pattern: /^中国教育[-\s]*4/, logo: '中国教育4.png', desc: '中国教育4', priority: 20 },
             { pattern: /^中学生/, logo: '中学生.png', desc: '中学生', priority: 20 },
             { pattern: /^乐游/, logo: '乐游.png', desc: '乐游', priority: 20 },
             { pattern: /^九屏同看/, logo: '九屏同看.png', desc: '九屏同看', priority: 20 },
@@ -712,7 +713,6 @@ class LogoMatcher {
             { pattern: /^CNC英文/, logo: 'CNC英文.png', desc: 'CNC英文', priority: 20 },
             { pattern: /^中华美食/, logo: '中华美食.png', desc: '中华美食', priority: 20 },
             { pattern: /^中国天气/, logo: '中国天气.png', desc: '中国天气', priority: 20 },
-            { pattern: /^中国教育3/, logo: '中国教育3.png', desc: '中国教育3', priority: 20 },
             { pattern: /^停用频道/, logo: '停用频道.png', desc: '停用频道', priority: 20 },
             { pattern: /^哒啵电竞/, logo: '哒啵电竞.png', desc: '哒啵电竞', priority: 20 },
             { pattern: /^哒啵赛事/, logo: '哒啵赛事.png', desc: '哒啵赛事', priority: 20 },
@@ -2231,7 +2231,7 @@ class LogoMatcher {
             { pattern: /^南京文旅纪录/, logo: '江苏/南京文旅纪录.png', desc: '南京文旅纪录', priority: 26 },
 
             // === 2026-12-06 上游 logo 新增补充 ===
-            { pattern: /^贵州卫视4K-2/, logo: '贵州卫视4K-2.png', desc: '贵州卫视4K-2', priority: 31 },
+            { pattern: /^贵州卫视[-\s]?4K[-\s]?2/, logo: '贵州卫视4K-2.png', desc: '贵州卫视4K-2', priority: 31 },
             { pattern: /^NBL/, logo: 'NBL.png', desc: 'NBL', priority: 25 },
             { pattern: /^健康河南/, logo: '河南/健康河南.png', desc: '健康河南', priority: 25 },
             { pattern: /^辽宁宜佳购物/, logo: '辽宁/辽宁宜佳购物.png', desc: '辽宁宜佳购物', priority: 25 },
