@@ -67,7 +67,12 @@ body, input, textarea, select, td, th, div, span, p, a, code {
     user-select: auto;
 }
 
+html {
+    overscroll-behavior-x: none;
+}
+
 body {
+    overscroll-behavior-x: none;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.7;
     color: var(--text-color);
@@ -1339,4 +1344,38 @@ select.form-control {
 
 .channel-list tr.drag-over-bottom {
     border-bottom: 2px solid var(--primary-color);
+}
+
+/* 长按成立后的视觉反馈 */
+.channel-list tr.longpress-armed {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+    background: var(--primary-light) !important;
+}
+
+.move-handle {
+    touch-action: none;
+    user-select: none;
+}
+
+body.dragging-channel,
+body.dragging-channel * {
+    user-select: none !important;
+}
+
+/* 触屏/平板：操作栏与屏幕右边缘留出安全距离，避免侧滑返回误触 */
+@media (pointer: coarse) {
+    .channel-table-container {
+        padding-right: max(24px, env(safe-area-inset-right));
+    }
+
+    .move-handle {
+        min-width: 30px;
+        min-height: 30px;
+    }
+
+    .channel-list th:last-child,
+    .channel-list td:last-child {
+        width: 92px !important;
+    }
 }

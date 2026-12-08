@@ -22,6 +22,12 @@ class UIHandler {
         this._redoStack = [];
         this._maxUndoSize = 50;
 
+        // 频道列表：长按判定 + 多端拖拽（Pointer Events）
+        this._press = null;
+        this._dragAutoScrollRAF = null;
+        this._dragTarget = null;
+        this._longPressHintShown = false;
+
         this.elements = {
             // 转换工具元素
             dropArea: document.getElementById('dropArea'),
@@ -168,6 +174,13 @@ class UIHandler {
         el.editorFetchUrlBtn.addEventListener('click', () => this.fetchEditorUrl());
         el.editorUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.fetchEditorUrl(); });
         el.channelSearch.addEventListener('input', () => this.renderChannelList());
+        // 长按进入拖拽后必须阻止浏览器把这次触摸接管为滚动。
+        // pointermove 无法阻止滚动，touchmove 必须显式声明 passive:false。
+        el.channelList.addEventListener('touchmove', (e) => {
+            if (this._press && (this._press.state === 'armed' || this._press.state === 'dragging')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
         el.deleteSelectedBtn.addEventListener('click', () => this.deleteSelectedChannels());
         el.autoMatchLogoBtn.addEventListener('click', () => this.autoMatchLogo());
 
@@ -623,6 +636,199 @@ class UIHandler {
     }
 
     // ================================================================
+    // 频道列表：长按判定 + 多端拖拽
+    // idle → pending（按下等待）→ armed（长按成立）
+    // armed → 抬起=编辑 / 移动超阈值=dragging（排序）
+    // pending → 移动超阈值或收到 pointercancel=放弃（让浏览器正常滚动）
+    // ================================================================
+
+    _beginRowPress(e, row, realIndex, immediateDrag) {
+        this._cancelRowPress();
+        const press = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            lastX: e.clientX,
+            lastY: e.clientY,
+            row,
+            realIndex,
+            state: immediateDrag ? 'dragging' : 'pending',
+            timer: null
+        };
+        this._press = press;
+        try { row.setPointerCapture(e.pointerId); } catch (_) {}
+
+        press.onMove = (ev) => {
+            if (this._press !== press || ev.pointerId !== press.pointerId) return;
+            press.lastX = ev.clientX;
+            press.lastY = ev.clientY;
+            const dx = ev.clientX - press.startX;
+            const dy = ev.clientY - press.startY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (press.state === 'pending') {
+                // 长按还没成立就移动：判定为滚动，彻底放弃手势
+                if (dist > 10) this._cancelRowPress();
+                return;
+            }
+            if (press.state === 'armed') {
+                // 长按成立后继续移动：转为拖拽
+                if (dist > 8) this._enterDrag(press, ev);
+                return;
+            }
+            if (press.state === 'dragging') {
+                if (ev.cancelable) ev.preventDefault();
+                this._updateDropTarget(ev.clientX, ev.clientY);
+            }
+        };
+        press.onUp = (ev) => {
+            if (this._press !== press || ev.pointerId !== press.pointerId) return;
+            if (press.state === 'armed') {
+                this._cancelRowPress();
+                this.editChannel(realIndex);
+            } else if (press.state === 'dragging') {
+                this._finishDrag(press, ev.clientX, ev.clientY);
+            } else {
+                this._cancelRowPress();
+            }
+        };
+        press.onCancel = () => { if (this._press === press) this._cancelRowPress(); };
+        document.addEventListener('pointermove', press.onMove);
+        document.addEventListener('pointerup', press.onUp);
+        document.addEventListener('pointercancel', press.onCancel);
+
+        if (immediateDrag) {
+            this._enterDrag(press, e);
+        } else {
+            press.timer = setTimeout(() => {
+                if (this._press !== press || press.state !== 'pending') return;
+                press.state = 'armed';
+                press.row.classList.add('longpress-armed');
+                press.row.style.touchAction = 'none';
+                if (navigator.vibrate) navigator.vibrate(12);
+                if (!this._longPressHintShown) {
+                    this._longPressHintShown = true;
+                    this.showToast('松开编辑 · 拖动排序', 'info');
+                }
+            }, 450);
+        }
+    }
+
+    _enterDrag(press, ev) {
+        press.state = 'dragging';
+        const selected = this.getSelectedChannelIndices();
+        const groupDrag = selected.length > 1 && selected.includes(press.realIndex);
+        press.sourceIndices = groupDrag ? [...selected].sort((a, b) => a - b) : [press.realIndex];
+        const allRows = [...this.elements.channelList.querySelectorAll('tr.channel-row')];
+        press.sourceRows = groupDrag
+            ? allRows.filter(r => { const cb = r.querySelector('.channel-checkbox'); return cb && cb.checked; })
+            : [press.row];
+        press.sourceRows.forEach(r => r.classList.add('dragging'));
+        press.row.classList.remove('longpress-armed');
+        document.body.classList.add('dragging-channel');
+        this._dragScrollContainer = this.elements.channelList.closest('.table-container');
+        press.lastX = ev.clientX;
+        press.lastY = ev.clientY;
+        this._startDragAutoScroll(press);
+        this._updateDropTarget(ev.clientX, ev.clientY);
+    }
+
+    _updateDropTarget(x, y) {
+        const list = this.elements.channelList;
+        list.querySelectorAll('tr.drag-over-top, tr.drag-over-bottom')
+            .forEach(r => r.classList.remove('drag-over-top', 'drag-over-bottom'));
+        const under = document.elementFromPoint(x, y);
+        const targetRow = under && under.closest ? under.closest('tr.channel-row') : null;
+        if (!targetRow || !list.contains(targetRow)) {
+            this._dragTarget = null;
+            return;
+        }
+        const rect = targetRow.getBoundingClientRect();
+        const isBefore = y < rect.top + rect.height / 2;
+        targetRow.classList.add(isBefore ? 'drag-over-top' : 'drag-over-bottom');
+        this._dragTarget = { realIndex: Number(targetRow.dataset.realIndex), isBefore };
+    }
+
+    _startDragAutoScroll(press) {
+        const step = () => {
+            if (!this._press || this._press !== press || press.state !== 'dragging') return;
+            const container = this._dragScrollContainer;
+            if (container) {
+                const rect = container.getBoundingClientRect();
+                const y = press.lastY;
+                const threshold = 60, maxSpeed = 15, minSpeed = 2;
+                if (y >= rect.top && y <= rect.bottom) {
+                    if (y < rect.top + threshold && container.scrollTop > 0) {
+                        const ratio = ((rect.top + threshold) - y) / threshold;
+                        container.scrollTop -= minSpeed + (maxSpeed - minSpeed) * ratio;
+                    } else if (y > rect.bottom - threshold && container.scrollTop < container.scrollHeight - container.clientHeight) {
+                        const ratio = (y - (rect.bottom - threshold)) / threshold;
+                        container.scrollTop += minSpeed + (maxSpeed - minSpeed) * ratio;
+                    }
+                }
+            }
+            this._dragAutoScrollRAF = requestAnimationFrame(step);
+        };
+        this._dragAutoScrollRAF = requestAnimationFrame(step);
+    }
+
+    _finishDrag(press, x, y) {
+        this._updateDropTarget(x, y);
+        const target = this._dragTarget;
+        const fromIndices = press.sourceIndices;
+        this._cancelRowPress();
+        if (!target || !fromIndices || fromIndices.length === 0) return;
+
+        let toIndex = target.realIndex;
+        const allChannels = this.editorConfig.getChannels();
+        if (fromIndices.includes(toIndex)) return;
+        if (target.isBefore) {
+            const beforeCount = fromIndices.filter(i => i < toIndex).length;
+            toIndex -= beforeCount;
+        } else {
+            const beforeCount = fromIndices.filter(i => i <= toIndex).length;
+            toIndex -= (beforeCount - 1);
+            if (toIndex > fromIndices.filter(i => i > toIndex).length + toIndex) {
+                toIndex = fromIndices.filter(i => i > toIndex).length + toIndex;
+            }
+        }
+        toIndex = Math.max(0, Math.min(toIndex, allChannels.length - fromIndices.length));
+        if (fromIndices.length === 1 && fromIndices[0] === toIndex) return;
+        this._saveSnapshot();
+        if (fromIndices.length === 1) {
+            this.editorConfig.moveChannel(fromIndices[0], toIndex);
+        } else {
+            this.editorConfig.moveChannels(fromIndices, toIndex);
+        }
+        this.renderChannelList();
+        this.showToast(`已移动 ${fromIndices.length} 个频道`, 'success');
+    }
+
+    _cancelRowPress() {
+        const press = this._press;
+        if (!press) return;
+        if (press.timer) { clearTimeout(press.timer); press.timer = null; }
+        document.removeEventListener('pointermove', press.onMove);
+        document.removeEventListener('pointerup', press.onUp);
+        document.removeEventListener('pointercancel', press.onCancel);
+        try {
+            if (press.row.hasPointerCapture(press.pointerId)) press.row.releasePointerCapture(press.pointerId);
+        } catch (_) {}
+        press.row.classList.remove('longpress-armed');
+        press.row.style.touchAction = '';
+        this.elements.channelList.querySelectorAll('.dragging,.drag-over-top,.drag-over-bottom')
+            .forEach(r => r.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+        if (this._dragAutoScrollRAF) {
+            cancelAnimationFrame(this._dragAutoScrollRAF);
+            this._dragAutoScrollRAF = null;
+        }
+        document.body.classList.remove('dragging-channel');
+        this._dragScrollContainer = null;
+        this._dragTarget = null;
+        this._press = null;
+    }
+
+    // ================================================================
     // 频道编辑 - 频道列表渲染
     // ================================================================
 
@@ -699,8 +905,17 @@ class UIHandler {
             // 找到该频道在原始channels数组中的真实索引
             const realIndex = channels.indexOf(channel);
             const row = document.createElement('tr');
+            row.className = 'channel-row';
+            row.dataset.realIndex = realIndex;
+            // 整行手势：短按不动无事发生，长按不动=编辑，长按后拖动=排序
+            row.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button, a, input, select, textarea, label, img')) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (e.pointerType === 'mouse') e.preventDefault();
+                this._beginRowPress(e, row, realIndex, false);
+            });
             if (needCollapse && index >= MAX_VISIBLE) {
-                row.className = 'channel-row-hidden';
+                row.classList.add('channel-row-hidden');
                 row.style.display = wasExpanded ? '' : 'none';
             }
 
@@ -783,141 +998,34 @@ class UIHandler {
             }
             row.appendChild(urlCell);
 
-            // 操作
+            // 操作：⇅ 挪到最前，触屏上拖拽起点不再贴屏幕边缘
             const actionCell = document.createElement('td');
             actionCell.style.cssText = 'white-space:nowrap;text-align:center;padding:2px 2px;';
+            const moveBtn = document.createElement('button');
+            moveBtn.className = 'btn btn-outline btn-sm move-handle';
+            moveBtn.textContent = '⇅';
+            moveBtn.style.cssText = 'padding:2px 5px;font-size:11px;line-height:1;cursor:grab;margin-right:3px;';
+            moveBtn.setAttribute('aria-label', `移动 ${channel.name}`);
+            moveBtn.dataset.realIndex = realIndex;
+            moveBtn.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse') {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
+                }
+                e.stopPropagation();
+                this._beginRowPress(e, row, realIndex, true);
+            });
+            actionCell.appendChild(moveBtn);
             const editBtn = document.createElement('button');
             editBtn.className = 'btn btn-outline btn-sm'; editBtn.textContent = '✏'; editBtn.style.cssText = 'padding:2px 5px;font-size:11px;line-height:1;margin-right:3px;';
             editBtn.setAttribute('aria-label', `编辑 ${channel.name}`);
             editBtn.addEventListener('click', () => this.editChannel(realIndex));
             actionCell.appendChild(editBtn);
             const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'btn btn-danger btn-sm'; deleteBtn.textContent = '🗑'; deleteBtn.style.cssText = 'padding:2px 5px;font-size:11px;line-height:1;margin-right:3px;';
+            deleteBtn.className = 'btn btn-danger btn-sm'; deleteBtn.textContent = '🗑'; deleteBtn.style.cssText = 'padding:2px 5px;font-size:11px;line-height:1;';
             deleteBtn.setAttribute('aria-label', `删除 ${channel.name}`);
             deleteBtn.addEventListener('click', () => this.deleteChannel(realIndex));
             actionCell.appendChild(deleteBtn);
-            const moveBtn = document.createElement('button');
-            moveBtn.className = 'btn btn-outline btn-sm'; moveBtn.textContent = '⇅'; moveBtn.style.cssText = 'padding:2px 5px;font-size:11px;line-height:1;cursor:grab;';
-            moveBtn.setAttribute('aria-label', `移动 ${channel.name}`);
-            moveBtn.setAttribute('draggable', 'true');
-            moveBtn.dataset.realIndex = realIndex;
-            moveBtn.addEventListener('dragstart', (e) => {
-                e.stopPropagation();
-                const selectedIndices = this.getSelectedChannelIndices();
-                if (selectedIndices.length > 1 && selectedIndices.includes(realIndex)) {
-                    this._dragSourceIndices = [...selectedIndices].sort((a, b) => a - b);
-                } else {
-                    this._dragSourceIndices = [realIndex];
-                }
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', String(this._dragSourceIndices.length));
-                if (this._dragSourceIndices.length > 1) {
-                    el.channelList.querySelectorAll('tr').forEach(r => {
-                        const cb = r.querySelector('.channel-checkbox');
-                        if (cb && cb.checked) r.classList.add('dragging');
-                    });
-                } else {
-                    row.classList.add('dragging');
-                }
-
-                const scrollContainer = el.channelList.closest('.table-container');
-                this._dragScrollContainer = scrollContainer;
-                this._lastDragMouseY = e.clientY;
-                this._dragOriginScrollX = window.scrollX;
-                this._dragOriginScrollY = window.scrollY;
-
-                document.addEventListener('dragover', this._handleDragOverDoc = (de) => {
-                    this._lastDragMouseY = de.clientY;
-                });
-
-                const autoScroll = () => {
-                    if (!this._dragScrollContainer) return;
-                    const container = this._dragScrollContainer;
-                    const rect = container.getBoundingClientRect();
-                    const mouseY = this._lastDragMouseY;
-                    const threshold = 60;
-                    const maxSpeed = 15;
-                    const minSpeed = 2;
-
-                    if (mouseY >= rect.top && mouseY <= rect.bottom) {
-                        if (mouseY < rect.top + threshold && container.scrollTop > 0) {
-                            const dist = (rect.top + threshold) - mouseY;
-                            const ratio = dist / threshold;
-                            container.scrollTop -= minSpeed + (maxSpeed - minSpeed) * ratio;
-                        } else if (mouseY > rect.bottom - threshold && container.scrollTop < container.scrollHeight - container.clientHeight) {
-                            const dist = mouseY - (rect.bottom - threshold);
-                            const ratio = dist / threshold;
-                            container.scrollTop += minSpeed + (maxSpeed - minSpeed) * ratio;
-                        }
-                    }
-
-                    window.scrollTo(this._dragOriginScrollX, this._dragOriginScrollY);
-                    this._autoScrollRAF = requestAnimationFrame(autoScroll);
-                };
-                this._autoScrollRAF = requestAnimationFrame(autoScroll);
-            });
-            moveBtn.addEventListener('dragend', () => {
-                el.channelList.querySelectorAll('.dragging,.drag-over-top,.drag-over-bottom').forEach(r => { r.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'); });
-                this._dragSourceIndices = null;
-
-                if (this._handleDragOverDoc) {
-                    document.removeEventListener('dragover', this._handleDragOverDoc);
-                    this._handleDragOverDoc = null;
-                }
-                if (this._autoScrollRAF) {
-                    cancelAnimationFrame(this._autoScrollRAF);
-                    this._autoScrollRAF = null;
-                }
-                this._dragScrollContainer = null;
-            });
-            actionCell.appendChild(moveBtn);
-
-            row.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-                const rect = row.getBoundingClientRect();
-                const midY = rect.top + rect.height / 2;
-                row.classList.remove('drag-over-top', 'drag-over-bottom');
-                if (e.clientY < midY) {
-                    row.classList.add('drag-over-top');
-                } else {
-                    row.classList.add('drag-over-bottom');
-                }
-            });
-            row.addEventListener('dragleave', () => {
-                row.classList.remove('drag-over-top', 'drag-over-bottom');
-            });
-            row.addEventListener('drop', (e) => {
-                e.preventDefault();
-                const isBefore = row.classList.contains('drag-over-top');
-                row.classList.remove('drag-over-top', 'drag-over-bottom');
-                const fromIndices = this._dragSourceIndices;
-                if (!fromIndices || fromIndices.length === 0) return;
-                let toIndex = realIndex;
-                const allChannels = this.editorConfig.getChannels();
-                if (fromIndices.includes(toIndex)) return;
-                if (isBefore) {
-                    const beforeCount = fromIndices.filter(i => i < toIndex).length;
-                    toIndex -= beforeCount;
-                } else {
-                    const beforeCount = fromIndices.filter(i => i <= toIndex).length;
-                    toIndex -= (beforeCount - 1);
-                    if (toIndex > fromIndices.filter(i => i > toIndex).length + toIndex) {
-                        toIndex = fromIndices.filter(i => i > toIndex).length + toIndex;
-                    }
-                }
-                toIndex = Math.max(0, Math.min(toIndex, allChannels.length - fromIndices.length));
-                if (fromIndices.length === 1 && fromIndices[0] === toIndex) return;
-                this._saveSnapshot();
-                if (fromIndices.length === 1) {
-                    this.editorConfig.moveChannel(fromIndices[0], toIndex);
-                } else {
-                    this.editorConfig.moveChannels(fromIndices, toIndex);
-                }
-                this.renderChannelList();
-                this.showToast(`已移动 ${fromIndices.length} 个频道`, 'success');
-            });
-
             row.appendChild(actionCell);
 
             el.channelList.appendChild(row);
