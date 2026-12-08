@@ -656,7 +656,10 @@ class UIHandler {
             timer: null
         };
         this._press = press;
-        try { row.setPointerCapture(e.pointerId); } catch (_) {}
+        // 鼠标不需要捕获指针：document 上的监听足够，且捕获会干扰原生拖选文字
+        if (e.pointerType !== 'mouse') {
+            try { row.setPointerCapture(e.pointerId); } catch (_) {}
+        }
 
         press.onMove = (ev) => {
             if (this._press !== press || ev.pointerId !== press.pointerId) return;
@@ -911,7 +914,8 @@ class UIHandler {
             row.addEventListener('pointerdown', (e) => {
                 if (e.target.closest('button, a, input, select, textarea, label, img')) return;
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
-                if (e.pointerType === 'mouse') e.preventDefault();
+                // 不要 preventDefault，否则鼠标拖选文字复制会失效。
+                // 真正进入拖拽时会用 body.dragging-channel 关闭文本选择。
                 this._beginRowPress(e, row, realIndex, false);
             });
             if (needCollapse && index >= MAX_VISIBLE) {
