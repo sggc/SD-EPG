@@ -2,6 +2,8 @@
     --primary-color: #6366f1;
     --primary-hover: #4f46e5;
     --primary-light: #e0e7ff;
+    --selection-bg: #bfdbfe;
+    --selection-fg: #0f172a;
     --secondary-color: #10b981;
     --secondary-hover: #059669;
     --danger-color: #ef4444;
@@ -33,6 +35,8 @@
     --primary-color: #818cf8;
     --primary-hover: #a5b4fc;
     --primary-light: #312e81;
+    --selection-bg: #4338ca;
+    --selection-fg: #f8fafc;
     --secondary-color: #34d399;
     --secondary-hover: #6ee7b7;
     --danger-color: #f87171;
@@ -1167,8 +1171,8 @@ select.form-control {
 
 /* Selection */
 ::selection {
-    background: var(--primary-light);
-    color: var(--primary-color);
+    background: var(--selection-bg);
+    color: var(--selection-fg);
 }
 
 /* Focus Visible */
