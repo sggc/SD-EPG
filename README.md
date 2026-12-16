@@ -14,7 +14,7 @@ SD-EPG 是一个 IPTV 电子节目指南（EPG）聚合与管理项目。它自�
 
 ## 前端面板
 
-主页部署在 GitHub Pages，并通过自定义域名访问：**https://sggc.zz.cd/**（GitHub 默认地址 `https://sggc.github.io/SD-EPG/` 会自动跳转）。提供三个工具入口：
+主页通过自定义域名访问：**https://sggc.zz.cd/**。访问链路为 `sggc.zz.cd → Cloudflare Pages 反向代理（边缘缓存）→ GitHub Pages 源站`；源站 `https://sggc.github.io/SD-EPG/` 仍可直接访问（备用，不自动跳转）。提供三个工具入口：
 
 | 入口 | 路径 | 说明 |
 |------|------|------|
@@ -61,6 +61,15 @@ GitHub 加速：https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG
 
 将 `{文件名}` 替换为 `EPG/` 目录下的任意文件即可（如 `sdm.xml.gz`、`tvmao.xml.gz` 等）。
 
+## Cloudflare Pages 反向代理（sggc.zz.cd）
+
+- 项目：`sdepg`（`https://sdepg.pages.dev`），源码在仓库 `cloudflare-pages/_worker.js`，为 Pages 高级模式 Worker。
+- DNS：`sggc.zz.cd` 由 Yunamo 托管，`CNAME @ → sdepg.pages.dev`。
+- 行为：所有请求代理到 `https://sggc.github.io/SD-EPG/`；`GET` 请求走边缘缓存（EPG 6 小时、仪表盘数据 10 分钟、静态资源 1 小时、HTML 2 分钟），过期后先返回旧缓存（`X-EPG-Cache: STALE`）并后台回源刷新；支持 `Range` 下载。
+- 更新 Worker：需用有 `Cloudflare Pages: Edit` 权限的 API Token，在 `cloudflare-pages/` 目录执行
+  `npx wrangler pages deploy . --project-name=sdepg --branch=main`（执行前设置 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`）。
+- GitHub Pages 不再绑定自定义域（避免回源跳转循环），`sggc.github.io/SD-EPG/` 作为源站与备用入口。
+
 ## 文件结构
 
 ```
@@ -73,5 +82,6 @@ epg-parser/           # EPG 解析工具前端
 database/             # Desc 数据库与匹配日志
 config/               # 清洗规则配置
 scripts/              # 处理脚本
+cloudflare-pages/     # Cloudflare Pages Worker（sggc.zz.cd 反向代理 + 缓存）
 .github/workflows/    # GitHub Actions 工作流
 ```
