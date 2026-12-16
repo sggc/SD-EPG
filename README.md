@@ -65,7 +65,7 @@ GitHub 加速：https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG
 
 - 项目：`sdepg`（`https://sdepg.pages.dev`），源码在仓库 `cloudflare-pages/_worker.js`，为 Pages 高级模式 Worker。
 - DNS：`sggc.zz.cd` 由 Yunamo 托管，`CNAME @ → sdepg.pages.dev`。
-- 行为：所有请求代理到 `https://sggc.github.io/SD-EPG/`；`GET` 请求走边缘缓存（EPG 6 小时、仪表盘数据 10 分钟、静态资源 1 小时、HTML 2 分钟），过期后先返回旧缓存（`X-EPG-Cache: STALE`）并后台回源刷新；支持 `Range` 下载。
+- 行为：所有请求代理到 `https://sggc.github.io/SD-EPG/`；`GET` 请求走边缘缓存（EPG 与仪表盘数据 5 分钟、静态资源 1 小时、HTML 2 分钟）。过期后先向源站发条件请求（`If-None-Match` / `If-Modified-Since`）：源站未变化（304）只刷新缓存时间戳、不重传文件，变化（200）则换用新文件；校验失败或超时 4 秒内无结果时返回旧缓存（`X-EPG-Cache: STALE`），`X-EPG-Cache` 取值为 `HIT` / `REVALIDATED` / `REFRESHED` / `MISS` / `STALE`；支持 `Range` 下载。
 - 更新 Worker：需用有 `Cloudflare Pages: Edit` 权限的 API Token，在 `cloudflare-pages/` 目录执行
   `npx wrangler pages deploy . --project-name=sdepg --branch=main`（执行前设置 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`）。
 - GitHub Pages 不再绑定自定义域（避免回源跳转循环），`sggc.github.io/SD-EPG/` 作为源站与备用入口。
