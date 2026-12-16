@@ -1,5 +1,5 @@
-const DATA_URL = 'https://raw.githubusercontent.com/sggc/SD-EPG/main/log/desc_match_log.json';
-const EPG_URL = 'https://raw.githubusercontent.com/sggc/SD-EPG/main/EPG/sggc-desc.xml.gz';
+const DATA_URL = '../log/desc_match_log.json';
+const EPG_URL = '../epg/sggc-desc.xml.gz';
 const PAGE_SIZE = 50;
 
 let descChannels = [];
@@ -425,6 +425,14 @@ document.getElementById('searchInput').addEventListener('input', function() { re
 document.getElementById('sortSelect').addEventListener('change', function(e) { currentSort = e.target.value; sortChannels(); renderChannelPage(); });
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
 
+document.querySelectorAll('[data-path]').forEach(function(el) {
+    var full = new URL(el.dataset.path, window.location.href).href;
+    if (el.classList.contains('download-url')) {
+        el.textContent = full;
+    } else {
+        el.dataset.url = full;
+    }
+});
 document.querySelectorAll('.btn-copy').forEach(function(btn) {
     btn.addEventListener('click', function() {
         var url = btn.dataset.url;

@@ -6,24 +6,21 @@
     <script>
         (function(l) {
             var path = l.pathname;
-            var base = '/SD-EPG';
-            var dashboardBase = base + '/dashboard/';
-            var m3uBase = base + '/m3u/';
-            var epgParserBase = base + '/epg-parser/';
+            // 同时兼容两种部署位置：自定义域名根目录（/）与 GitHub Pages 项目页（/SD-EPG/）
+            var base = (path === '/SD-EPG' || path.indexOf('/SD-EPG/') === 0) ? '/SD-EPG/' : '/';
+            var dashboardBase = base + 'dashboard/';
+            var m3uBase = base + 'm3u/';
+            var epgParserBase = base + 'epg-parser/';
 
-            if (path.startsWith(dashboardBase)) {
+            if (path.indexOf(dashboardBase) === 0) {
                 var rest = path.slice(dashboardBase.length);
-                if (rest) {
-                    l.replace(dashboardBase + '?' + rest + l.hash);
-                } else {
-                    l.replace(dashboardBase);
-                }
-            } else if (path.startsWith(m3uBase)) {
+                l.replace(dashboardBase + (rest ? '?' + rest : '') + l.hash);
+            } else if (path.indexOf(m3uBase) === 0) {
                 l.replace(m3uBase + l.hash);
-            } else if (path.startsWith(epgParserBase)) {
+            } else if (path.indexOf(epgParserBase) === 0) {
                 l.replace(epgParserBase + l.hash);
             } else {
-                l.replace(base + '/');
+                l.replace(base + l.hash);
             }
         }(window.location));
     </script>

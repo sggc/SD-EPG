@@ -14,7 +14,7 @@ SD-EPG 是一个 IPTV 电子节目指南（EPG）聚合与管理项目。它自�
 
 ## 前端面板
 
-主页部署在 GitHub Pages，提供三个工具入口：
+主页部署在 GitHub Pages，并通过自定义域名访问：**https://sggc.zz.cd/**（GitHub 默认地址 `https://sggc.github.io/SD-EPG/` 会自动跳转）。提供三个工具入口：
 
 | 入口 | 路径 | 说明 |
 |------|------|------|
@@ -33,27 +33,30 @@ SD-EPG 是一个 IPTV 电子节目指南（EPG）聚合与管理项目。它自�
 
 ## EPG 下载地址
 
-> 路径：`EPG/` · 分支：`main` · 加速前缀：`https://gh-proxy.org/`
+> 站点部署时 `EPG/` 目录会发布到 `/epg/`（小写），随站点一起由同一域名提供；仓库路径为 `EPG/`，分支 `main`，加速前缀 `https://gh-proxy.org/`
 
 ### 带 Desc 描述（推荐）
 
 | 方式 | 地址 |
 |------|------|
-| 直连 | `https://github.com/sggc/SD-EPG/raw/main/EPG/sggc-desc.xml.gz` |
-| 加速 | `https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG/sggc-desc.xml.gz` |
+| 本站域名（推荐） | `https://sggc.zz.cd/epg/sggc-desc.xml.gz` |
+| GitHub 直连 | `https://github.com/sggc/SD-EPG/raw/main/EPG/sggc-desc.xml.gz` |
+| GitHub 加速 | `https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG/sggc-desc.xml.gz` |
 
 ### 不带描述
 
 | 方式 | 地址 |
 |------|------|
-| 直连 | `https://github.com/sggc/SD-EPG/raw/main/EPG/sggc.xml.gz` |
-| 加速 | `https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG/sggc.xml.gz` |
+| 本站域名（推荐） | `https://sggc.zz.cd/epg/sggc.xml.gz` |
+| GitHub 直连 | `https://github.com/sggc/SD-EPG/raw/main/EPG/sggc.xml.gz` |
+| GitHub 加速 | `https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG/sggc.xml.gz` |
 
 ### 通用地址模板
 
 ```
-直连：https://github.com/sggc/SD-EPG/raw/main/EPG/{文件名}
-加速：https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG/{文件名}
+本站域名：https://sggc.zz.cd/epg/{文件名}
+GitHub 直连：https://github.com/sggc/SD-EPG/raw/main/EPG/{文件名}
+GitHub 加速：https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG/{文件名}
 ```
 
 将 `{文件名}` 替换为 `EPG/` 目录下的任意文件即可（如 `sdm.xml.gz`、`tvmao.xml.gz` 等）。
