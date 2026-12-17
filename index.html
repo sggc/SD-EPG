@@ -16,6 +16,8 @@
             --success-glow: rgba(22, 163, 74, 0.15);
             --warning: #ea580c;
             --warning-glow: rgba(234, 88, 12, 0.12);
+            --sdu: #0891b2;
+            --sdu-glow: rgba(8, 145, 178, 0.12);
             --bg: #f8fafc;
             --bg-card: #ffffff;
             --bg-card-hover: #f1f5f9;
@@ -38,7 +40,8 @@
             background-image:
                 radial-gradient(ellipse 80% 60% at 50% 0%, var(--primary-glow) 0%, transparent 60%),
                 radial-gradient(ellipse 60% 50% at 100% 100%, var(--secondary-glow) 0%, transparent 50%),
-                radial-gradient(ellipse 50% 50% at 0% 100%, var(--warning-glow) 0%, transparent 50%);
+                radial-gradient(ellipse 50% 50% at 0% 100%, var(--warning-glow) 0%, transparent 50%),
+                radial-gradient(ellipse 40% 40% at 100% 0%, var(--sdu-glow) 0%, transparent 60%);
             color: var(--text);
             min-height: 100vh;
             display: flex;
@@ -50,7 +53,7 @@
         }
 
         .container {
-            max-width: 1100px;
+            max-width: 1200px;
             width: 100%;
             text-align: center;
         }
@@ -106,8 +109,8 @@
 
         .cards {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
             margin-bottom: 3rem;
         }
 
@@ -116,7 +119,7 @@
             flex-direction: column;
             align-items: center;
             gap: 1rem;
-            padding: 2.5rem 2rem;
+            padding: 2.25rem 1.5rem;
             background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: var(--radius);
@@ -142,6 +145,7 @@
         .card-epg::before { background: linear-gradient(90deg, var(--primary), var(--secondary)); }
         .card-m3u::before { background: linear-gradient(90deg, var(--success), #14b8a6); }
         .card-parser::before { background: linear-gradient(90deg, var(--warning), #f97316); }
+        .card-sdu::before { background: linear-gradient(90deg, var(--sdu), #22d3ee); }
 
         .card:hover {
             transform: translateY(-4px);
@@ -176,6 +180,10 @@
 
         .card-parser .card-icon {
             background: linear-gradient(135deg, rgba(234, 88, 12, 0.1), rgba(249, 115, 22, 0.1));
+        }
+
+        .card-sdu .card-icon {
+            background: linear-gradient(135deg, rgba(8, 145, 178, 0.1), rgba(34, 211, 238, 0.1));
         }
 
         .card h2 {
@@ -220,6 +228,11 @@
             color: var(--warning);
         }
 
+        .tag-sdu {
+            background: rgba(8, 145, 178, 0.08);
+            color: var(--sdu);
+        }
+
         .footer {
             color: var(--text-dim);
             font-size: 0.8rem;
@@ -254,7 +267,7 @@
             IPTV GUIDE
         </div>
         <h1>時光轨車的IPTV指南</h1>
-        <p class="subtitle">汇聚 EPG 数据管理与 M3U 频道编辑的一站式平台</p>
+        <p class="subtitle">汇聚 EPG 数据管理、M3U 频道编辑与直播源订阅的一站式平台</p>
 
         <div class="cards">
             <a href="dashboard/" class="card card-epg">
@@ -285,6 +298,16 @@
                     <span class="tag tag-parser">XMLTV</span>
                     <span class="tag tag-parser">数据解析</span>
                     <span class="tag tag-parser">Web工具</span>
+                </div>
+            </a>
+            <a href="sdu/" class="card card-sdu">
+                <div class="card-icon">📡</div>
+                <h2>山东IPTV直播源</h2>
+                <p>移动 / 电信 / 联通单播、RTSP、组播订阅与频道浏览</p>
+                <div class="card-tags">
+                    <span class="tag tag-sdu">M3U</span>
+                    <span class="tag tag-sdu">组播</span>
+                    <span class="tag tag-sdu">地市版</span>
                 </div>
             </a>
         </div>

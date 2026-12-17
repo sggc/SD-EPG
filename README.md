@@ -21,7 +21,7 @@ SD-EPG 是一个 IPTV 电子节目指南（EPG）聚合与管理项目。它自�
 | 📺 EPG 仪表盘 | `dashboard/` | EPG 数据概览、频道列表、节目单预览、下载地址 |
 | 🔄 频道管理工具 | `m3u/` | M3U 列表转换、编辑、排序、Logo 匹配、添加频道（支持 `?url=` 预填并自动解析） |
 | 🔬 EPG 解析工具 | `epg-parser/` | XML/GZ 节目单解析，频道与节目数据浏览分析 |
-| 📡 山东IPTV直播源 | `sdu/` | 山东移动/电信/联通直播源筛选、订阅地址复制、频道浏览（数据来自 SDU-IPTV-PRO，经 `/sd-iptv/*` 代理；首页入口暂未开放，可直达 `https://sggc.zz.cd/sdu/`） |
+| 📡 山东IPTV直播源 | `sdu/` | 山东移动/电信/联通直播源筛选、订阅地址复制、频道浏览（数据来自 SDU-IPTV-PRO，经 `/sd-iptv/*` 代理） |
 
 ### 仪表盘功能
 
@@ -67,7 +67,7 @@ GitHub 加速：https://gh-proxy.org/https://github.com/sggc/SD-EPG/raw/main/EPG
 - 项目：`sdepg`（`https://sdepg.pages.dev`），源码在仓库 `cloudflare-pages/_worker.js`，为 Pages 高级模式 Worker。
 - DNS：`sggc.zz.cd` 由 Yunamo 托管，`CNAME @ → sdepg.pages.dev`。
 - 行为：所有请求代理到 `https://sggc.github.io/SD-EPG/`；`GET` 请求走边缘缓存（EPG 与仪表盘数据 5 分钟、静态资源 1 小时、HTML 2 分钟）。过期后先向源站发条件请求（`If-None-Match` / `If-Modified-Since`）：源站未变化（304）只刷新缓存时间戳、不重传文件，变化（200）则换用新文件；校验失败或超时 4 秒内无结果时返回旧缓存（`X-EPG-Cache: STALE`），`X-EPG-Cache` 取值为 `HIT` / `REVALIDATED` / `REFRESHED` / `MISS` / `STALE`；支持 `Range` 下载。
-- `/sd-iptv/*` 例外：代理到 `sggc/SDU-IPTV-PRO` 仓库原始文件（主回源 `raw.githubusercontent.com`，超时/5xx/429/网络异常时切 `cdn.jsdelivr.net`，单项 8 秒超时），共用同一套边缘缓存（`.m3u`/台标/JSON 1 小时、浏览器 10 分钟）、ETag 304 校验与 STALE 兜底；仅允许 GET/HEAD，拒绝 `..` 路径。示例：`https://sggc.zz.cd/sd-iptv/SDM-Unicast.m3u`、`https://sggc.zz.cd/sd-iptv/SDM-Multicast-Huawei/SDM-Multicast-Huawei-Jinan.m3u`。首页第四个入口暂未开放。
+- `/sd-iptv/*` 例外：代理到 `sggc/SDU-IPTV-PRO` 仓库原始文件（主回源 `raw.githubusercontent.com`，超时/5xx/429/网络异常时切 `cdn.jsdelivr.net`，单项 8 秒超时），共用同一套边缘缓存（`.m3u`/台标/JSON 1 小时、浏览器 10 分钟）、ETag 304 校验与 STALE 兜底；仅允许 GET/HEAD，拒绝 `..` 路径。示例：`https://sggc.zz.cd/sd-iptv/SDM-Unicast.m3u`、`https://sggc.zz.cd/sd-iptv/SDM-Multicast-Huawei/SDM-Multicast-Huawei-Jinan.m3u`。
 - 更新 Worker：需用有 `Cloudflare Pages: Edit` 权限的 API Token，在 `cloudflare-pages/` 目录执行
   `npx wrangler pages deploy . --project-name=sdepg --branch=main`（执行前设置 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`）。
 - GitHub Pages 不再绑定自定义域（避免回源跳转循环），`sggc.github.io/SD-EPG/` 作为源站与备用入口。
