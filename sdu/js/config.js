@@ -112,7 +112,7 @@
         },
     ];
 
-    const DEFAULT_STATE = { op: 'SDM', type: 'unicast', city: 'general', route: 'ghproxy' };
+    const DEFAULT_STATE = { op: 'SDU', type: 'multicast', city: 'general', route: 'ghproxy' };
 
     function getOperator(opId) {
         return OPERATORS.find((op) => op.id === opId) || OPERATORS[0];
