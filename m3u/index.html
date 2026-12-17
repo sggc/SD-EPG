@@ -8,7 +8,7 @@
     <meta name="author" content="Channel Converter">
     <meta name="theme-color" content="#6366f1">
     <title>多功能频道管理工具</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261217">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>">
 
 </head>
@@ -20,13 +20,10 @@
         </header>
 
         <nav class="tabs" role="tablist" aria-label="功能导航">
-            <button class="tab active" role="tab" aria-selected="true" data-tab="converter" aria-controls="converter">
-                <span class="tab-icon">🔄</span>转换工具
+            <button class="tab active" role="tab" aria-selected="true" data-tab="channelEditor" aria-controls="channelEditor" id="tab-channelEditor">
+                <span class="tab-icon">🛠️</span>频道工具
             </button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="channelEditor" aria-controls="channelEditor">
-                <span class="tab-icon">✏️</span>频道编辑
-            </button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="history" aria-controls="history">
+            <button class="tab" role="tab" aria-selected="false" data-tab="history" aria-controls="history" id="tab-history">
                 <span class="tab-icon">📋</span>历史记录
             </button>
             <button class="tab" id="settingsBtn" role="tab" aria-selected="false" data-tab="settingsTab" aria-controls="settingsTab">
@@ -35,135 +32,9 @@
         </nav>
 
         <!-- ============================================================ -->
-        <!-- 转换工具 Tab：独立的输入 → 转换 → 输出 -->
+        <!-- 频道工具 Tab：统一的 加载直播源 → 频道编辑 → 导出 -->
         <!-- ============================================================ -->
-        <section id="converter" class="tab-content active" role="tabpanel" aria-labelledby="tab-converter">
-            <article class="card">
-                <h3>📥 文件输入</h3>
-                <div class="load-grid">
-                    <div class="form-group">
-                        <label for="fileInput" class="form-label">📁 从文件中解析</label>
-                        <div id="dropArea" class="drop-area drop-area-compact">
-                            <div class="drop-icon">📂</div>
-                            <p>拖放或点击选择<br>支持多文件</p>
-                            <input type="file" id="fileInput" multiple accept=".m3u,.m3u8,.txt,.csv,.json,.xml" aria-describedby="fileInputDesc">
-                            <span id="fileInputDesc" class="sr-only">支持的文件格式: M3U, M3U8, TXT, CSV, JSON, XML</span>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="textInput" class="form-label">📝 或粘贴文本</label>
-                        <textarea id="textInput" class="form-control" placeholder="粘贴频道列表文本..."></textarea>
-                    </div>
-                </div>
-                <div id="fileList" class="mt-10" aria-live="polite"></div>
-                <div class="form-group mt-15">
-                    <label for="converterUrlInput" class="form-label">🌐 从 URL 下载解析</label>
-                    <div class="flex gap-10 flex-wrap">
-                        <input type="text" id="converterUrlInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="输入直播源URL，如 https://example.com/live.m3u" autocomplete="off">
-                        <button id="converterFetchUrlBtn" class="btn btn-primary">⬇️ 下载解析</button>
-                    </div>
-                    <div id="converterUrlStatus" style="font-size: 12px; color: var(--text-muted); margin-top: 6px; min-height: 16px;"></div>
-                </div>
-                <div class="flex gap-10 flex-wrap mt-15" style="align-items: center;">
-                    <button id="converterParseFilesBtn" class="btn btn-secondary" disabled title="先在上方选择文件">📥 解析文件</button>
-                    <button id="parseTextBtn" class="btn btn-secondary">📝 解析文本</button>
-                    <label class="form-check">
-                        <input type="checkbox" id="deduplicate" class="form-check-input">
-                        <span class="form-check-label">自动去重</span>
-                    </label>
-                </div>
-            </article>
-
-            <article class="card">
-                <h3>⚙️ 输出设置</h3>
-                <div class="form-row flex gap-20 flex-wrap">
-                    <div class="form-group" style="flex: 1; min-width: 200px;">
-                        <label for="outputFormat" class="form-label">输出格式</label>
-                        <select id="outputFormat" class="form-control">
-                            <option value="m3u">M3U</option>
-                            <option value="txt">TXT</option>
-                            <option value="csv">CSV</option>
-                            <option value="json">JSON</option>
-                            <option value="excel">Excel</option>
-                            <option value="xml">XML</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="flex: 1; min-width: 200px;">
-                        <label for="fieldOrder" class="form-label">字段顺序</label>
-                        <select id="fieldOrder" class="form-control">
-                            <option value="default">默认 (名称, URL, Logo, 分组)</option>
-                            <option value="groupFirst">分组优先 (分组, 名称, URL, Logo)</option>
-                            <option value="urlFirst">URL优先 (URL, 名称, Logo, 分组)</option>
-                            <option value="logoFirst">Logo优先 (Logo, 名称, URL, 分组)</option>
-                            <option value="custom">自定义顺序</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="epgUrl" class="form-label">EPG节目单地址 (仅M3U格式生效)</label>
-                    <input type="text" id="epgUrl" class="form-control" placeholder="例如: https://epg.example.com/epg.xml.gz">
-                </div>
-                <div class="form-row flex gap-20 flex-wrap">
-                    <div class="form-group" style="flex: 0 0 auto; min-width: 130px;">
-                        <label for="epgAttr" class="form-label">EPG属性名</label>
-                        <select id="epgAttr" class="form-control" style="font-size:12px;">
-                            <option value="url-tvg">url-tvg (推荐)</option>
-                            <option value="x-tvg-url">x-tvg-url</option>
-                            <option value="url-epg">url-epg</option>
-                            <option value="tvg-url">tvg-url</option>
-                            <option value="custom">自定义...</option>
-                        </select>
-                    </div>
-                    <div class="form-group hidden" id="epgAttrCustomContainer" style="flex: 0 0 auto; min-width: 100px;">
-                        <label for="epgAttrCustom" class="form-label">自定义属性名</label>
-                        <input type="text" id="epgAttrCustom" class="form-control" placeholder="输入属性名" style="font-size:12px;">
-                    </div>
-                </div>
-                <div id="customOrderContainer" class="hidden mt-20">
-                    <label class="form-label">选择并拖动字段排序</label>
-                    <div id="customOrderFields" class="sortable-fields" role="listbox" aria-label="自定义字段顺序"></div>
-                    <div class="field-checkboxes mt-15">
-                        <label class="form-label">可用字段</label>
-                        <div class="flex gap-20 flex-wrap">
-                            <label class="form-check">
-                                <input type="checkbox" id="field-name" name="fields" value="name" class="form-check-input" checked>
-                                <span class="form-check-label">名称</span>
-                            </label>
-                            <label class="form-check">
-                                <input type="checkbox" id="field-url" name="fields" value="url" class="form-check-input" checked>
-                                <span class="form-check-label">URL</span>
-                            </label>
-                            <label class="form-check">
-                                <input type="checkbox" id="field-logo" name="fields" value="logo" class="form-check-input" checked>
-                                <span class="form-check-label">Logo</span>
-                            </label>
-                            <label class="form-check">
-                                <input type="checkbox" id="field-group" name="fields" value="group" class="form-check-input" checked>
-                                <span class="form-check-label">分组</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </article>
-
-            <article class="card">
-                <h3>📤 输出结果</h3>
-                <textarea id="outputText" class="form-control" rows="10" placeholder="转换结果将显示在这里..." aria-label="转换结果"></textarea>
-                <div class="action-bar">
-                    <button id="copyBtn" class="btn btn-outline">📋 复制</button>
-                    <div class="flex gap-10">
-                        <button id="clearBtn" class="btn btn-danger">🗑️ 清空</button>
-                        <button id="convertBtn" class="btn btn-primary">🔄 转换</button>
-                        <button id="downloadBtn" class="btn btn-secondary">⬇️ 下载</button>
-                    </div>
-                </div>
-            </article>
-        </section>
-
-        <!-- ============================================================ -->
-        <!-- 频道编辑 Tab：独立的输入 → 编辑/配置 → 输出 -->
-        <!-- ============================================================ -->
-        <section id="channelEditor" class="tab-content" role="tabpanel" aria-labelledby="tab-channelEditor">
+        <section id="channelEditor" class="tab-content active" role="tabpanel" aria-labelledby="tab-channelEditor">
             <article class="card">
                 <h3>📥 加载直播源</h3>
                 <div class="load-grid">
@@ -200,7 +71,13 @@
             </article>
 
             <article class="card">
-                <h3>📺 频道列表</h3>
+                <div class="flex flex-between flex-wrap gap-10" style="align-items: center; margin-bottom: 10px;">
+                    <h3 style="margin: 0;">📺 频道列表</h3>
+                    <div class="flex gap-15" style="font-size: 13px;">
+                        <div><strong>📺 频道数:</strong> <span id="totalChannels">0</span></div>
+                        <div><strong>📁 分组数:</strong> <span id="groupCount">0</span></div>
+                    </div>
+                </div>
                 <div class="flex flex-between flex-wrap gap-10" style="margin-bottom: 10px;">
                     <div class="search-box" style="flex:1; min-width:200px;">
                         <span class="search-icon">🔍</span>
@@ -266,7 +143,7 @@
                                 <td colspan="8" class="text-center text-muted">
                                     <div class="empty-state">
                                         <div class="empty-state-icon">📭</div>
-                                        <p class="empty-state-text">没有频道数据，请先加载直播源</p>
+                                        <p class="empty-state-text">没有频道数据，请先在上方加载直播源</p>
                                     </div>
                                 </td>
                             </tr>
@@ -276,14 +153,7 @@
             </article>
 
             <article class="card">
-                <div class="flex flex-between flex-wrap gap-10">
-                    <div><strong>📺 频道数:</strong> <span id="totalChannels">0</span></div>
-                    <div><strong>📁 分组数:</strong> <span id="groupCount">0</span></div>
-                </div>
-            </article>
-
-            <article class="card">
-                <h3>📤 导出结果</h3>
+                <h3>📤 导出设置与结果</h3>
                 <div class="form-row flex gap-20 flex-wrap">
                     <div class="form-group" style="flex: 1; min-width: 200px;">
                         <label for="editorOutputFormat" class="form-label">输出格式</label>
@@ -292,9 +162,47 @@
                             <option value="txt">TXT</option>
                             <option value="csv">CSV</option>
                             <option value="json">JSON</option>
+                            <option value="excel">Excel</option>
                             <option value="xml">XML</option>
                         </select>
                     </div>
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label for="fieldOrder" class="form-label">字段顺序</label>
+                        <select id="fieldOrder" class="form-control">
+                            <option value="default">默认 (名称, URL, Logo, 分组)</option>
+                            <option value="groupFirst">分组优先 (分组, 名称, URL, Logo)</option>
+                            <option value="urlFirst">URL优先 (URL, 名称, Logo, 分组)</option>
+                            <option value="logoFirst">Logo优先 (Logo, 名称, URL, 分组)</option>
+                            <option value="custom">自定义顺序</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="customOrderContainer" class="hidden mt-20">
+                    <label class="form-label">选择并拖动字段排序</label>
+                    <div id="customOrderFields" class="sortable-fields" role="listbox" aria-label="自定义字段顺序"></div>
+                    <div class="field-checkboxes mt-15">
+                        <label class="form-label">可用字段</label>
+                        <div class="flex gap-20 flex-wrap">
+                            <label class="form-check">
+                                <input type="checkbox" id="field-name" name="fields" value="name" class="form-check-input" checked>
+                                <span class="form-check-label">名称</span>
+                            </label>
+                            <label class="form-check">
+                                <input type="checkbox" id="field-url" name="fields" value="url" class="form-check-input" checked>
+                                <span class="form-check-label">URL</span>
+                            </label>
+                            <label class="form-check">
+                                <input type="checkbox" id="field-logo" name="fields" value="logo" class="form-check-input" checked>
+                                <span class="form-check-label">Logo</span>
+                            </label>
+                            <label class="form-check">
+                                <input type="checkbox" id="field-group" name="fields" value="group" class="form-check-input" checked>
+                                <span class="form-check-label">分组</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row flex gap-20 flex-wrap">
                     <div class="form-group" style="flex: 1; min-width: 200px;">
                         <label for="editorEpgUrl" class="form-label">EPG地址 (仅M3U)</label>
                         <input type="text" id="editorEpgUrl" class="form-control" placeholder="https://epg.example.com/epg.xml.gz">
@@ -311,7 +219,7 @@
                         <input type="text" id="editorEpgAttrCustom" class="form-control hidden" placeholder="输入属性名" style="margin-top:4px;font-size:12px;">
                     </div>
                 </div>
-                <textarea id="editorOutputText" class="form-control" rows="8" placeholder="编辑后导出结果..." aria-label="导出结果"></textarea>
+                <textarea id="editorOutputText" class="form-control" rows="8" placeholder="导出的结果将显示在这里，修改频道后点击“导出”生成..." aria-label="导出结果"></textarea>
                 <div class="action-bar">
                     <button id="editorCopyBtn" class="btn btn-outline">📋 复制</button>
                     <div class="flex gap-10">
@@ -374,7 +282,6 @@
             <article class="card">
                 <h3>🗑️ 数据管理</h3>
                 <button id="clearAllHistoryBtn" class="btn btn-danger">🗑️ 清除所有历史记录</button>
-                <button id="clearAllHistory" class="btn btn-danger mt-10">清除历史记录（备用）</button>
             </article>
 
             <article class="card">
@@ -418,7 +325,7 @@
     <script src="js/logoMatcher.js?v=20261206b"></script>
     <script src="js/channelClassifier.js"></script>
     <script src="js/core.js"></script>
-    <script src="js/ui.js?v=20261111"></script>
+    <script src="js/ui.js?v=20261217"></script>
     <script src="js/utils.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -436,10 +343,10 @@
             // 支持从其它页面通过 ?url= 预填订阅地址并自动解析（如山东IPTV直播源页面）
             const presetUrl = new URLSearchParams(location.search).get('url');
             if (presetUrl && /^https?:\/\//i.test(presetUrl)) {
-                const urlInput = document.getElementById('converterUrlInput');
+                const urlInput = document.getElementById('editorUrlInput');
                 if (urlInput) {
                     urlInput.value = presetUrl;
-                    ui.fetchConverterUrl();
+                    ui.fetchEditorUrl();
                 }
             }
         });

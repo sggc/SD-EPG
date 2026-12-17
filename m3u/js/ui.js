@@ -2,9 +2,6 @@ class UIHandler {
     constructor(core) {
         this.core = core;
 
-        // 转换工具独立的频道数据
-        this.converterChannels = [];
-
         // 频道编辑独立的频道数据（通过 ChannelConfig 管理）
         this.editorConfig = new ChannelConfig();
 
@@ -29,30 +26,10 @@ class UIHandler {
         this._longPressHintShown = false;
 
         this.elements = {
-            // 转换工具元素
-            dropArea: document.getElementById('dropArea'),
-            fileInput: document.getElementById('fileInput'),
-            selectFilesBtn: document.getElementById('selectFilesBtn'),
-            fileList: document.getElementById('fileList'),
-            converterParseFilesBtn: document.getElementById('converterParseFilesBtn'),
-            converterUrlInput: document.getElementById('converterUrlInput'),
-            converterFetchUrlBtn: document.getElementById('converterFetchUrlBtn'),
-            converterUrlStatus: document.getElementById('converterUrlStatus'),
-            textInput: document.getElementById('textInput'),
-            parseTextBtn: document.getElementById('parseTextBtn'),
-            deduplicate: document.getElementById('deduplicate'),
-            outputFormat: document.getElementById('outputFormat'),
+            // 频道工具元素
             fieldOrder: document.getElementById('fieldOrder'),
             customOrderContainer: document.getElementById('customOrderContainer'),
             customOrderFields: document.getElementById('customOrderFields'),
-            epgUrl: document.getElementById('epgUrl'),
-            outputText: document.getElementById('outputText'),
-            copyBtn: document.getElementById('copyBtn'),
-            downloadBtn: document.getElementById('downloadBtn'),
-            convertBtn: document.getElementById('convertBtn'),
-            clearBtn: document.getElementById('clearBtn'),
-
-            // 频道编辑元素
             editorDropArea: document.getElementById('editorDropArea'),
             editorFileInput: document.getElementById('editorFileInput'),
             editorSelectFilesBtn: document.getElementById('editorSelectFilesBtn'),
@@ -98,57 +75,13 @@ class UIHandler {
     // ================================================================
 
     initEventListeners() {
-        // --- 转换工具事件 ---
-        this.initConverterEvents();
-
-        // --- 频道编辑事件 ---
+        // --- 频道工具事件 ---
         this.initEditorEvents();
 
         // --- 通用事件 ---
         this.initCommonEvents();
 
         this.applySettings();
-    }
-
-    initConverterEvents() {
-        const el = this.elements;
-
-        el.dropArea.addEventListener('dragover', (e) => { e.preventDefault(); el.dropArea.classList.add('highlight'); });
-        el.dropArea.addEventListener('dragleave', () => el.dropArea.classList.remove('highlight'));
-        el.dropArea.addEventListener('drop', (e) => {
-            e.preventDefault(); el.dropArea.classList.remove('highlight');
-            if (e.dataTransfer.files.length > 0) this.handleConverterFiles(e.dataTransfer.files);
-        });
-        if (el.selectFilesBtn) el.selectFilesBtn.addEventListener('click', (e) => { e.stopPropagation(); el.fileInput.click(); });
-        el.dropArea.addEventListener('click', (e) => {
-            if (e.target === el.dropArea || e.target.classList.contains('drop-icon') || e.target.tagName === 'P') el.fileInput.click();
-        });
-        el.fileInput.addEventListener('change', () => { if (el.fileInput.files.length > 0) this.handleConverterFiles(el.fileInput.files); });
-
-        el.parseTextBtn.addEventListener('click', () => this.parseConverterText());
-        el.converterParseFilesBtn.addEventListener('click', () => {
-            if (!this._converterFiles || this._converterFiles.length === 0) { this.showToast('请先在上方选择文件', 'warning'); return; }
-            this.parseConverterAllFiles(this._converterFiles);
-        });
-        el.converterFetchUrlBtn.addEventListener('click', () => this.fetchConverterUrl());
-        el.converterUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.fetchConverterUrl(); });
-
-        el.fieldOrder.addEventListener('change', () => {
-            if (el.fieldOrder.value === 'custom') { el.customOrderContainer.classList.remove('hidden'); this.renderCustomOrderFields(); }
-            else { el.customOrderContainer.classList.add('hidden'); }
-        });
-
-        el.copyBtn.addEventListener('click', () => { Utils.copyToClipboard(el.outputText.value); this.showToast('已复制到剪贴板', 'success'); });
-        el.downloadBtn.addEventListener('click', () => this.downloadConverterResult());
-        el.convertBtn.addEventListener('click', () => this.convertChannels());
-        el.clearBtn.addEventListener('click', () => this.clearConverter());
-
-        // 转换工具 EPG属性名选择
-        const convEpgAttr = document.getElementById('epgAttr');
-        const convEpgAttrCustom = document.getElementById('epgAttrCustomContainer');
-        if (convEpgAttr) convEpgAttr.addEventListener('change', () => {
-            convEpgAttrCustom.classList.toggle('hidden', convEpgAttr.value !== 'custom');
-        });
     }
 
     initEditorEvents() {
@@ -174,6 +107,10 @@ class UIHandler {
         el.editorFetchUrlBtn.addEventListener('click', () => this.fetchEditorUrl());
         el.editorUrlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.fetchEditorUrl(); });
         el.channelSearch.addEventListener('input', () => this.renderChannelList());
+        el.fieldOrder.addEventListener('change', () => {
+            if (el.fieldOrder.value === 'custom') { el.customOrderContainer.classList.remove('hidden'); this.renderCustomOrderFields(); }
+            else { el.customOrderContainer.classList.add('hidden'); }
+        });
         // 长按进入拖拽后必须阻止浏览器把这次触摸接管为滚动。
         // pointermove 无法阻止滚动，touchmove 必须显式声明 passive:false。
         el.channelList.addEventListener('touchmove', (e) => {
@@ -261,223 +198,6 @@ class UIHandler {
         el.showNotifications.addEventListener('change', () => { this.core.settings.showNotifications = el.showNotifications.checked; this.core.saveSettings(); });
         el.clearAllHistory.addEventListener('click', () => { this.core.clearHistory(); this.renderHistory(); this.showToast('历史记录已清除', 'success'); });
         el.clearAllHistoryBtn.addEventListener('click', () => { this.core.clearHistory(); this.renderHistory(); this.showToast('历史记录已清除', 'success'); });
-    }
-
-    // ================================================================
-    // 转换工具 - 文件处理
-    // ================================================================
-
-    handleConverterFiles(files) {
-        this._converterFiles = Array.from(files);
-        this.renderFileList(this._converterFiles, this.elements.fileList, () => this.parseConverterAllFiles(this._converterFiles), {
-            inlineParseBtn: false,
-            onFilesChanged: () => this.syncConverterParseFilesBtn()
-        });
-        this.syncConverterParseFilesBtn();
-    }
-
-    syncConverterParseFilesBtn() {
-        const btn = this.elements.converterParseFilesBtn;
-        if (!btn) return;
-        const hasFiles = this._converterFiles && this._converterFiles.length > 0;
-        btn.disabled = !hasFiles;
-        btn.title = hasFiles ? `解析选中的 ${this._converterFiles.length} 个文件` : '先在上方选择文件';
-    }
-
-    parseConverterAllFiles(files) {
-        if (files.length === 0) { this.showToast('没有选择文件', 'warning'); return; }
-        this.showToast('开始解析文件...', 'success');
-
-        let parsedChannels = [];
-        let filesProcessed = 0;
-        let sourceEpgUrl = '';
-        let sourceEpgAttr = '';
-
-        files.forEach(file => {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const ext = file.name.split('.').pop().toLowerCase();
-                    const result = this.core.formatter.parseFileContent(e.target.result, ext);
-                    parsedChannels = parsedChannels.concat(result.channels);
-                    if (result.epgUrl && !sourceEpgUrl) { sourceEpgUrl = result.epgUrl; sourceEpgAttr = result.epgAttr; }
-                    filesProcessed++;
-                    if (filesProcessed === files.length) {
-                        this.converterChannels = this.elements.deduplicate.checked ?
-                            this.core.deduplicateChannels(parsedChannels) : parsedChannels;
-                        // 保存原有EPG信息
-                        this.sourceEpgUrl = sourceEpgUrl;
-                        this.sourceEpgAttr = sourceEpgAttr;
-                        // 如果原有EPG信息存在且用户未填，自动填入
-                        if (sourceEpgUrl && !this.elements.epgUrl.value.trim()) {
-                            this.elements.epgUrl.value = sourceEpgUrl;
-                        }
-                        this.showToast(`成功解析 ${filesProcessed} 个文件，共 ${this.converterChannels.length} 个频道`, 'success');
-                    }
-                } catch (error) {
-                    filesProcessed++;
-                    this.showToast(`解析文件 ${file.name} 时出错: ${error.message}`, 'error');
-                }
-            };
-            reader.onerror = () => { filesProcessed++; this.showToast(`读取文件 ${file.name} 时出错`, 'error'); };
-            reader.readAsText(file);
-        });
-    }
-
-    parseConverterText() {
-        const text = this.elements.textInput.value.trim();
-        if (!text) { this.showToast('请输入文本内容', 'warning'); return; }
-
-        try {
-            const count = this.loadConverterChannels(text);
-            this.showToast(`成功解析文本，共 ${count} 个频道`, 'success');
-        } catch (error) {
-            this.showToast(`解析文本时出错: ${error.message}`, 'error');
-        }
-    }
-
-    /**
-     * 从URL下载直播源并解析（转换工具）
-     * 直连失败（跨域/超时）自动依次尝试公共CORS代理
-     */
-    async fetchConverterUrl() {
-        const url = this.elements.converterUrlInput.value.trim();
-        if (!url) { this.showToast('请输入直播源URL', 'warning'); return; }
-        if (!/^https?:\/\//i.test(url)) { this.showToast('URL 需以 http:// 或 https:// 开头', 'warning'); return; }
-
-        const btn = this.elements.converterFetchUrlBtn;
-        const statusEl = this.elements.converterUrlStatus;
-        const originalHtml = btn.innerHTML;
-        const setStatus = (text) => { if (statusEl) statusEl.textContent = text || ''; };
-        const setBusy = (busy, text) => {
-            btn.disabled = busy;
-            btn.innerHTML = busy ? `<span class="spinner"></span> ${text}` : originalHtml;
-        };
-
-        const candidates = [
-            { label: '直连', url: url },
-            { label: '代理1', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) },
-            { label: '代理2', url: 'https://corsproxy.io/?url=' + encodeURIComponent(url) }
-        ];
-
-        let lastError = '';
-        for (const cand of candidates) {
-            setBusy(true, '下载中');
-            setStatus(`⏳ 正在下载（${cand.label}）...`);
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 20000);
-            try {
-                const resp = await fetch(cand.url, { redirect: 'follow', signal: controller.signal });
-                clearTimeout(timer);
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const text = await resp.text();
-                if (!text.trim()) throw new Error('下载内容为空');
-                setBusy(false, '');
-                const count = this.loadConverterChannels(text);
-                setStatus(`✅ ${cand.label}成功，解析 ${count} 个频道`);
-                this.showToast(`成功下载解析 ${count} 个频道（${cand.label}）`, 'success');
-                return;
-            } catch (error) {
-                clearTimeout(timer);
-                lastError = error.name === 'AbortError' ? '超时(20秒)' : String(error.message || error);
-                setStatus(`⚠️ ${cand.label}失败：${lastError}，尝试下一种方式...`);
-            }
-        }
-
-        setBusy(false, '');
-        const isFileProto = location.protocol === 'file:';
-        const hint = isFileProto
-            ? '本地 file:// 打开时浏览器限制直连，代理也失败了。可复制内容后用"粘贴文本"导入，或通过 http 服务打开页面'
-            : '目标源限制跨域或网络不可达，可复制内容后用"粘贴文本"导入';
-        setStatus(`❌ 下载失败：${lastError}。${hint}`);
-        this.showToast('下载解析失败，详见输入框下方提示', 'error');
-    }
-
-    /**
-     * 转换工具统一频道加载入口：解析文本 → 去重 → 存 converterChannels
-     */
-    loadConverterChannels(text) {
-        const ext = this.core.formatter.detectFormat(text);
-        const result = this.core.formatter.parseFileContent(text, ext);
-        this.converterChannels = this.elements.deduplicate.checked ?
-            this.core.deduplicateChannels(result.channels) : result.channels;
-        this.sourceEpgUrl = result.epgUrl || '';
-        this.sourceEpgAttr = result.epgAttr || '';
-        if (result.epgUrl && !this.elements.epgUrl.value.trim()) {
-            this.elements.epgUrl.value = result.epgUrl;
-        }
-        return this.converterChannels.length;
-    }
-
-    // ================================================================
-    // 转换工具 - 转换输出
-    // ================================================================
-
-    convertChannels() {
-        if (this.converterChannels.length === 0) { this.showToast('没有频道数据，请先解析文件', 'warning'); return; }
-
-        const format = this.elements.outputFormat.value;
-        const fieldOrder = this.getFieldOrder();
-        const formatter = this.core.formatter;
-
-        // EPG属性名
-        const epgAttrSelect = document.getElementById('epgAttr');
-        let epgAttr = epgAttrSelect ? epgAttrSelect.value : 'url-tvg';
-        if (epgAttr === 'custom') {
-            const customInput = document.getElementById('epgAttrCustom');
-            epgAttr = customInput ? customInput.value.trim() : 'url-tvg';
-            if (!epgAttr) epgAttr = 'url-tvg';
-        }
-
-        // EPG地址：用户自定义优先，没填则用原有的
-        let epgUrl = this.elements.epgUrl.value.trim();
-        if (!epgUrl && this.sourceEpgUrl) {
-            epgUrl = this.sourceEpgUrl;
-        }
-
-        let result;
-
-        try {
-            switch (format) {
-                case 'm3u': result = formatter.convertToM3U(this.converterChannels, fieldOrder, epgUrl, epgAttr); break;
-                case 'txt': result = formatter.convertToTXT(this.converterChannels, fieldOrder); break;
-                case 'csv': result = formatter.convertToCSV(this.converterChannels, fieldOrder); break;
-                case 'json': result = formatter.convertToJSON(this.converterChannels, fieldOrder); break;
-                case 'excel': formatter.convertToExcel(this.converterChannels, fieldOrder)
-                    .then(ok => { this.showToast(ok ? 'Excel文件已生成' : 'Excel导出失败', ok ? 'success' : 'error'); })
-                    .catch(err => { this.showToast(`Excel导出失败: ${err.message}`, 'error'); }); return;
-                case 'xml': result = formatter.convertToXML(this.converterChannels, fieldOrder); break;
-                default: result = '不支持的输出格式';
-            }
-            this.elements.outputText.value = result;
-            this.core.addHistoryRecord(result, format);
-            this.showToast('转换完成', 'success');
-        } catch (error) {
-            this.showToast(`转换时出错: ${error.message}`, 'error');
-        }
-    }
-
-    clearConverter() {
-        if (this.converterChannels.length > 0 && !confirm('确定要清空所有数据吗？')) return;
-        this.elements.outputText.value = '';
-        this.elements.textInput.value = '';
-        // 重置文件输入
-        const fileInput = document.getElementById('fileInput');
-        if (fileInput) fileInput.value = '';
-        this.converterChannels = [];
-        // 清空源EPG信息
-        this.sourceEpgUrl = '';
-        this.sourceEpgAttr = '';
-        // 清空文件列表显示
-        const fileList = document.getElementById('fileList');
-        if (fileList) fileList.innerHTML = '';
-        this.showToast('已清空', 'success');
-    }
-
-    downloadConverterResult() {
-        if (!this.elements.outputText.value) { this.showToast('没有内容可下载', 'warning'); return; }
-        this.downloadText(this.elements.outputText.value, this.elements.outputFormat.value);
-        this.showToast('文件已下载', 'success');
     }
 
     // ================================================================
@@ -1236,10 +956,11 @@ class UIHandler {
 
     exportEditorResult() {
         const channels = this.editorConfig.getChannels();
-        if (channels.length === 0) { this.showToast('没有频道数据', 'warning'); return; }
+        if (channels.length === 0) { this.showToast('没有频道数据，请先加载直播源', 'warning'); return; }
 
         const format = this.elements.editorOutputFormat.value;
         let epgUrl = this.elements.editorEpgUrl.value.trim();
+        const fieldOrder = this.getFieldOrder();
         const formatter = this.core.formatter;
 
         // 获取EPG属性名
@@ -1255,15 +976,20 @@ class UIHandler {
         const processedChannels = this.applyAccelToChannels(channels);
         epgUrl = this.applyAccelToEpg(epgUrl);
 
-        let result;
-
         try {
+            if (format === 'excel') {
+                formatter.convertToExcel(processedChannels, fieldOrder)
+                    .then(ok => { this.showToast(ok ? 'Excel文件已生成' : 'Excel导出失败', ok ? 'success' : 'error'); })
+                    .catch(err => { this.showToast(`Excel导出失败: ${err.message}`, 'error'); });
+                return;
+            }
+            let result;
             switch (format) {
-                case 'm3u': result = formatter.convertToM3U(processedChannels, ['name', 'url', 'logo', 'group'], epgUrl, epgAttr); break;
-                case 'txt': result = formatter.convertToTXT(processedChannels, ['name', 'url']); break;
-                case 'csv': result = formatter.convertToCSV(processedChannels, ['name', 'url', 'logo', 'group']); break;
-                case 'json': result = formatter.convertToJSON(processedChannels, ['name', 'url', 'logo', 'group']); break;
-                case 'xml': result = formatter.convertToXML(processedChannels, ['name', 'url', 'logo', 'group']); break;
+                case 'm3u': result = formatter.convertToM3U(processedChannels, fieldOrder, epgUrl, epgAttr); break;
+                case 'txt': result = formatter.convertToTXT(processedChannels, fieldOrder); break;
+                case 'csv': result = formatter.convertToCSV(processedChannels, fieldOrder); break;
+                case 'json': result = formatter.convertToJSON(processedChannels, fieldOrder); break;
+                case 'xml': result = formatter.convertToXML(processedChannels, fieldOrder); break;
                 default: result = '不支持的输出格式';
             }
             this.elements.editorOutputText.value = result;
@@ -1295,6 +1021,7 @@ class UIHandler {
     }
 
     downloadEditorResult() {
+        if (this.elements.editorOutputFormat.value === 'excel') { this.exportEditorResult(); return; }
         if (!this.elements.editorOutputText.value) { this.showToast('没有内容可下载，请先导出', 'warning'); return; }
         this.downloadText(this.elements.editorOutputText.value, this.elements.editorOutputFormat.value);
         this.showToast('文件已下载', 'success');
@@ -2344,7 +2071,7 @@ class UIHandler {
             const item = document.createElement('div'); item.className = 'history-item';
             const timeString = new Date(record.timestamp).toLocaleString();
             item.innerHTML = `<div class="history-header"><span class="badge">${record.format.toUpperCase()}</span><span class="history-time">${timeString}</span></div><div class="history-preview">${this.escapeHtml(record.data.substring(0, 100))}${record.data.length > 100 ? '...' : ''}</div>`;
-            item.addEventListener('click', () => { this.elements.outputText.value = record.data; this.elements.outputFormat.value = record.format; this.showToast('历史记录已加载', 'success'); this.switchTab('converter'); });
+            item.addEventListener('click', () => { this.elements.editorOutputText.value = record.data; if (record.format !== 'excel') this.elements.editorOutputFormat.value = record.format; this.showToast('历史记录已加载', 'success'); this.switchTab('channelEditor'); });
             this.elements.historyList.appendChild(item);
         });
     }
