@@ -432,6 +432,16 @@
             converter.loadHistory();
             ui.renderHistory();
             ui.initChart();
+
+            // 支持从其它页面通过 ?url= 预填订阅地址并自动解析（如山东IPTV直播源页面）
+            const presetUrl = new URLSearchParams(location.search).get('url');
+            if (presetUrl && /^https?:\/\//i.test(presetUrl)) {
+                const urlInput = document.getElementById('converterUrlInput');
+                if (urlInput) {
+                    urlInput.value = presetUrl;
+                    ui.fetchConverterUrl();
+                }
+            }
         });
     </script>
 </body>

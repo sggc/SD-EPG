@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="山东IPTV直播源导航：山东移动、山东电信、山东联通单播与组播直播源清单，支持按地市筛选、复制订阅地址与频道浏览。">
+    <meta name="theme-color" content="#0ea5e9">
+    <title>山东IPTV直播源 · 時光轨車的IPTV指南</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="header-left">
+                <a class="back-link" href="../" title="返回首页">← 返回首页</a>
+                <div class="brand">
+                    <span class="dot"></span>
+                    <h1>山东IPTV直播源</h1>
+                </div>
+            </div>
+            <div class="header-right">
+                <a class="source-link" href="https://github.com/sggc/SDU-IPTV-PRO" target="_blank" rel="noopener">数据来源 SDU-IPTV-PRO ↗</a>
+            </div>
+        </div>
+        <p class="header-sub">山东移动 / 山东电信 / 山东联通 单播与组播直播源 · 按地市分类 · 清单已内置本站 EPG</p>
+    </header>
+
+    <main class="container">
+        <!-- 选择器 -->
+        <section class="card selector" aria-label="直播源选择">
+            <div class="step">
+                <div class="step-label"><span class="step-num">1</span>选择运营商</div>
+                <div class="op-grid" id="op-tabs" role="tablist" aria-label="运营商"></div>
+            </div>
+
+            <div class="step">
+                <div class="step-label"><span class="step-num">2</span>选择线路类型</div>
+                <div class="type-tabs" id="type-tabs" role="tablist" aria-label="线路类型"></div>
+            </div>
+
+            <div class="step">
+                <div class="step-label"><span class="step-num">3</span>选择地市版本</div>
+                <div class="city-chips" id="city-chips" role="group" aria-label="地市版本"></div>
+                <div class="city-note" id="city-note"></div>
+            </div>
+        </section>
+
+        <!-- 当前选中摘要 -->
+        <section class="card summary" aria-label="当前清单">
+            <div class="summary-head">
+                <div class="summary-title-wrap">
+                    <h2 id="sel-title">--</h2>
+                    <div class="sel-meta" id="sel-meta"></div>
+                    <div class="sel-stats" id="sel-stats"></div>
+                </div>
+                <div class="summary-badges" id="sel-badges"></div>
+            </div>
+
+            <div class="sub-block">
+                <div class="sub-head">
+                    <label class="sub-label" for="sub-url">订阅地址</label>
+                    <div class="route-tabs" id="route-tabs" role="tablist" aria-label="订阅线路"></div>
+                </div>
+                <div class="sub-input-row">
+                    <input type="text" id="sub-url" class="sub-url" readonly spellcheck="false" aria-label="订阅地址">
+                    <button type="button" class="btn primary" id="btn-copy-sub">复制订阅链接</button>
+                    <a class="btn" id="btn-download-sub" href="#" target="_blank" rel="noopener">打开 / 下载</a>
+                </div>
+                <div class="sub-foot">
+                    <span class="sub-tip" id="sub-tip">将订阅地址填入播放器的订阅/远程列表设置中即可</span>
+                    <a class="tool-link" id="btn-open-m3u" href="../m3u/" target="_blank" rel="noopener">在 M3U 工具中解析 ↗</a>
+                </div>
+            </div>
+
+            <div class="notice" id="intranet-notice">
+                <span class="notice-icon">!</span>
+                <span id="notice-text">提示：单播与组播地址仅限对应运营商宽带内网使用，公网无法直接播放；组播线路需播放器支持 RTP，或使用 rtp2httpd 等工具转为 HTTP 流（支持 FCC 快速换台）。</span>
+            </div>
+        </section>
+
+        <!-- 频道列表 -->
+        <section class="card channels" aria-label="频道列表">
+            <div class="channels-head">
+                <div class="channels-title">
+                    <h2>频道列表</h2>
+                    <span class="count-pill" id="ch-count">--</span>
+                </div>
+                <div class="channels-filters">
+                    <div class="search-wrap">
+                        <input type="search" id="ch-search" placeholder="搜索频道名称..." autocomplete="off" aria-label="搜索频道">
+                    </div>
+                    <select id="group-filter" aria-label="按分组筛选">
+                        <option value="all">全部分组</option>
+                    </select>
+                </div>
+            </div>
+            <div class="ch-stats" id="ch-stats"></div>
+            <div class="channel-grid" id="channel-grid"></div>
+            <div class="ch-state" id="ch-state">选择上方线路后加载频道</div>
+        </section>
+
+        <!-- 说明区 -->
+        <section class="info-grid">
+            <article class="card info-card">
+                <h3>📖 使用说明</h3>
+                <ul>
+                    <li>清单内为运营商内网地址（<code>192.168.x.x</code>、<code>10.x.x.x</code> 或内网 CDN），仅对应运营商宽带内网可播放，公网直连无效属正常现象。</li>
+                    <li>组播（RTP）推荐使用 <code>rtp2httpd</code> 等工具转 HTTP 流，并支持 FCC 快速换台；直接播放需终端能接收组播。</li>
+                    <li>清单已通过 <code>url-tvg</code> 内置本站 EPG（<code>sggc-desc.xml.gz</code> / <code>sggc.xml.gz</code>），酷9、云影空蒙、IPTV Pro、APTV、mytv 等播放器可直接导入订阅地址。</li>
+                    <li>支持 <code>catchup</code> 时回看的频道会在列表中标注“回看”，带 <code>fcc</code> 参数的组播频道标注“FCC”。</li>
+                </ul>
+            </article>
+            <article class="card info-card">
+                <h3>🗺️ 线路说明</h3>
+                <ul>
+                    <li><strong>山东移动</strong>：单播 HTTP / RTSP 覆盖 16 地市；组播按地市所属平台提供，华为平台 11 市、中兴平台 5 市。</li>
+                    <li><strong>山东电信</strong>：单播 HTTP / RTSP / 组播均覆盖 16 地市，由源仓库工作流从通用清单分发。</li>
+                    <li><strong>山东联通</strong>：组播各地市独立维护（含莱芜，通用清单为潍坊版）；单播源已失效，仅作历史留档。</li>
+                    <li>订阅地址默认使用本站域名 <code>sggc.zz.cd</code> 边缘缓存；也可切换 jsDelivr、gh-proxy、GitHub 直连备用。</li>
+                </ul>
+            </article>
+            <article class="card info-card">
+                <h3>⚠️ 免责声明</h3>
+                <ul>
+                    <li>本页面仅整理与展示公开的直播源清单索引，不生产、不存储任何直播音视频内容。</li>
+                    <li>直播内容版权归各电视台及广电机构所有；本项目仅供个人学习、测试与研究使用，请于下载后 24 小时内删除，严禁商业用途或非法传播。</li>
+                    <li>若认为内容侵犯了您的合法权益，请通过源仓库 Issues 联系处理。</li>
+                </ul>
+                <p class="info-extra">频道名称、台标、EPG 均来自公开渠道；源仓库交流群：757694351。</p>
+            </article>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <span>Powered by <a href="https://github.com/sggc/SD-EPG" target="_blank" rel="noopener">SD-EPG</a></span>
+        <span class="sep">·</span>
+        <span>数据来源 <a href="https://github.com/sggc/SDU-IPTV-PRO" target="_blank" rel="noopener">SDU-IPTV-PRO</a></span>
+        <span class="sep">·</span>
+        <a href="../">返回首页</a>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/config.js?v=1"></script>
+    <script src="js/app.js?v=1"></script>
+</body>
+</html>

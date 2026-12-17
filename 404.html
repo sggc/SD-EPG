@@ -11,6 +11,7 @@
             var dashboardBase = base + 'dashboard/';
             var m3uBase = base + 'm3u/';
             var epgParserBase = base + 'epg-parser/';
+            var sduBase = base + 'sdu/';
 
             if (path.indexOf(dashboardBase) === 0) {
                 var rest = path.slice(dashboardBase.length);
@@ -19,6 +20,8 @@
                 l.replace(m3uBase + l.hash);
             } else if (path.indexOf(epgParserBase) === 0) {
                 l.replace(epgParserBase + l.hash);
+            } else if (path.indexOf(sduBase) === 0) {
+                l.replace(sduBase + l.hash);
             } else {
                 l.replace(base + l.hash);
             }

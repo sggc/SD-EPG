@@ -31,6 +31,7 @@ jobs:
           cp -r dashboard-old deploy/dashboard-old
           cp -r m3u deploy/m3u
           cp -r epg-parser deploy/epg-parser
+          cp -r sdu deploy/sdu
 
       - name: List deploy output
         run: ls -la deploy/ && ls -la deploy/epg/

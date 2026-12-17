@@ -4,6 +4,8 @@
  *
  * 源站：https://sggc.github.io/SD-EPG/
  * 入口：https://sggc.zz.cd/  （CNAME -> sdepg.pages.dev）
+ * 另外把 /sd-iptv/* 代理到 SDU-IPTV-PRO 仓库的原始文件（m3u、台标等），
+ * 主回源 raw.githubusercontent.com，失败时切到 jsDelivr；不复制文件到本仓库。
  *
  * 缓存策略：
  * - EPG 与仪表盘数据边缘缓存 5 分钟，静态资源 1 小时，HTML 2 分钟；
@@ -23,6 +25,14 @@ const CACHE_RETENTION = 2592000; // 30 天：边缘保留旧副本的时长
 const EPG_TTL = 300;             // EPG 节目单：5 分钟
 const LOG_TTL = 300;             // 仪表盘数据：5 分钟
 const REVALIDATE_TIMEOUT = 4000; // 条件校验最长等待 4 秒
+
+// SDU-IPTV-PRO（山东IPTV直播源）代理：/sd-iptv/* -> 源仓库文件
+const SDU_PROXY_PREFIX = '/sd-iptv';
+const SDU_UPSTREAMS = [
+  'https://raw.githubusercontent.com/sggc/SDU-IPTV-PRO/main',
+  'https://cdn.jsdelivr.net/gh/sggc/SDU-IPTV-PRO@main',
+];
+const SDU_FETCH_TIMEOUT = 8000; // 冷缓存回源最长等待，超时切下一个上游
 
 const STRIP_REQUEST_HEADERS = new Set([
   'host', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade',
@@ -52,8 +62,49 @@ function browserTtl(pathname) {
   return 600;
 }
 
+function isSduSourcePath(pathname) {
+  return pathname === SDU_PROXY_PREFIX || pathname.startsWith(SDU_PROXY_PREFIX + '/');
+}
+
+function sduRestPath(pathname) {
+  return pathname.slice(SDU_PROXY_PREFIX.length) || '/';
+}
+
 function upstreamUrlFor(url) {
   return UPSTREAM_ORIGIN + UPSTREAM_BASE + url.pathname + url.search;
+}
+
+/** 按顺序返回候选回源地址：SD-EPG 走 GitHub Pages；/sd-iptv/* 走 raw，失败再切 jsDelivr */
+function upstreamCandidatesFor(url) {
+  if (isSduSourcePath(url.pathname)) {
+    const rest = sduRestPath(url.pathname);
+    return SDU_UPSTREAMS.map((origin) => origin + rest + url.search);
+  }
+  return [upstreamUrlFor(url)];
+}
+
+/**
+ * 依次尝试候选上游，返回第一个非 5xx/429 的响应。
+ * timeoutMs > 0 时对每个候选单独限时；超时、网络异常或上游 5xx/429 时切下一个。
+ */
+async function fetchUpstream(url, init, timeoutMs) {
+  const candidates = upstreamCandidatesFor(url);
+  let lastError;
+  for (const candidate of candidates) {
+    const controller = timeoutMs > 0 ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(candidate, controller ? { ...init, signal: controller.signal } : init);
+      // 单候选（SD-EPG 路径）保持原样直通响应；多候选（SDU）遇 5xx/429 才切下一个
+      if (candidates.length === 1 || (resp.status < 500 && resp.status !== 429)) return resp;
+      lastError = new Error(`Upstream responded ${resp.status}`);
+    } catch (err) {
+      lastError = err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw lastError || new Error('Upstream fetch failed');
 }
 
 function buildUpstreamHeaders(request, forCache) {
@@ -126,15 +177,8 @@ async function revalidate(url, baseHeaders, cacheKey, cache, cachedCopy) {
   if (etag) headers.set('if-none-match', etag);
   else if (lastModified) headers.set('if-modified-since', lastModified);
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REVALIDATE_TIMEOUT);
   try {
-    const resp = await fetch(upstreamUrlFor(url), {
-      method: 'GET',
-      headers,
-      redirect: 'manual',
-      signal: controller.signal,
-    });
+    const resp = await fetchUpstream(url, { method: 'GET', headers }, REVALIDATE_TIMEOUT);
 
     if (resp.status === 304) {
       const refreshed = toCacheableResponse(cachedCopy);
@@ -153,8 +197,6 @@ async function revalidate(url, baseHeaders, cacheKey, cache, cachedCopy) {
     return null;
   } catch (_) {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -162,6 +204,24 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const method = request.method;
+    const sduSource = isSduSourcePath(url.pathname);
+
+    if (sduSource) {
+      const rest = sduRestPath(url.pathname);
+      if (method !== 'GET' && method !== 'HEAD') {
+        return new Response('Method Not Allowed', {
+          status: 405,
+          headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', 'cache-control': 'no-store' },
+        });
+      }
+      if (rest === '/' || rest.includes('..') || /%2e%2e/i.test(rest)) {
+        return new Response('Not Found', {
+          status: 404,
+          headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+        });
+      }
+    }
+
     const hasRange = request.headers.has('range');
     const cacheable = method === 'GET' && !hasRange;
     const cache = caches.default;
@@ -186,12 +246,16 @@ export default {
 
     let upstreamResp;
     try {
-      upstreamResp = await fetch(upstreamUrlFor(url), {
-        method,
-        headers: buildUpstreamHeaders(request, cacheable),
-        body: method === 'GET' || method === 'HEAD' ? undefined : request.body,
-        redirect: 'manual',
-      });
+      upstreamResp = await fetchUpstream(
+        url,
+        {
+          method,
+          headers: buildUpstreamHeaders(request, cacheable),
+          body: method === 'GET' || method === 'HEAD' ? undefined : request.body,
+          redirect: sduSource ? 'follow' : 'manual',
+        },
+        sduSource ? SDU_FETCH_TIMEOUT : 0,
+      );
     } catch (err) {
       return new Response('Upstream fetch failed: ' + (err && err.message ? err.message : err), {
         status: 502,
