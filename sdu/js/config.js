@@ -21,8 +21,8 @@
 
     const REPO_RAW = 'https://raw.githubusercontent.com/sggc/SDU-IPTV-PRO/main/';
 
+    // 仅保留第三方线路；“本站加速”（/sd-iptv/）暂不对订阅链接开放，避免订阅流量消耗 Cloudflare Worker 每日配额
     const ROUTES = [
-        { id: 'site', label: '本站加速', build: (p) => SITE_ORIGIN + '/sd-iptv/' + p },
         { id: 'ghproxy', label: 'gh-proxy', build: (p) => 'https://gh-proxy.org/' + REPO_RAW + p },
         { id: 'jsdelivr', label: 'jsDelivr', build: (p) => 'https://cdn.jsdelivr.net/gh/sggc/SDU-IPTV-PRO@main/' + p },
         { id: 'github', label: 'GitHub 直连', build: (p) => REPO_RAW + p },
@@ -112,7 +112,7 @@
         },
     ];
 
-    const DEFAULT_STATE = { op: 'SDM', type: 'unicast', city: 'general', route: 'site' };
+    const DEFAULT_STATE = { op: 'SDM', type: 'unicast', city: 'general', route: 'ghproxy' };
 
     function getOperator(opId) {
         return OPERATORS.find((op) => op.id === opId) || OPERATORS[0];

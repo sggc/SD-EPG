@@ -60,7 +60,7 @@
         params.set('op', state.op);
         params.set('type', state.type);
         if (state.city !== 'general') params.set('city', state.city);
-        if (state.route !== 'site') params.set('route', state.route);
+        if (state.route !== DEFAULT_STATE.route) params.set('route', state.route);
         const qs = params.toString();
         try {
             history.replaceState(null, '', qs ? '?' + qs : location.pathname);
