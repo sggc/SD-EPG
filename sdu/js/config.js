@@ -38,6 +38,7 @@
             code: 'SDU',
             name: '山东联通',
             shortName: '联通',
+            icon: 'img/unicom.png',
             desc: '联通宽带内网 · 组播（各地市独立维护）',
             variants: [
                 {
@@ -62,6 +63,7 @@
             code: 'SDT',
             name: '山东电信',
             shortName: '电信',
+            icon: 'img/telecom.png',
             desc: '电信宽带内网 · 单播 / RTSP / 组播',
             variants: [
                 {
@@ -86,6 +88,7 @@
             code: 'SDM',
             name: '山东移动',
             shortName: '移动',
+            icon: 'img/mobile.png',
             desc: '移动宽带内网 · 单播 / 组播（华为·中兴）',
             variants: [
                 {

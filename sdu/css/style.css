@@ -213,9 +213,9 @@ button, input, select { font-family: inherit; }
     min-width: 0;
 }
 
-.op-btn[data-op="SDM"] { --op-color: #16a34a; --op-bg: rgba(22, 163, 74, 0.08); }
-.op-btn[data-op="SDT"] { --op-color: #ea580c; --op-bg: rgba(234, 88, 12, 0.08); }
-.op-btn[data-op="SDU"] { --op-color: #2563eb; --op-bg: rgba(37, 99, 235, 0.08); }
+.op-btn[data-op="SDM"] { --op-color: #0089d9; --op-bg: rgba(0, 137, 217, 0.08); }
+.op-btn[data-op="SDT"] { --op-color: #005bac; --op-bg: rgba(0, 91, 172, 0.08); }
+.op-btn[data-op="SDU"] { --op-color: #e60012; --op-bg: rgba(230, 0, 18, 0.07); }
 
 .op-btn:hover {
     border-color: var(--op-color);
@@ -229,22 +229,32 @@ button, input, select { font-family: inherit; }
 }
 
 .op-icon {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--op-bg);
+    padding: 3px;
+    background: #fff;
+    border: 1px solid var(--border);
     color: var(--op-color);
     font-size: 15px;
     font-weight: 800;
     flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.op-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .op-btn.active .op-icon {
-    background: var(--op-color);
-    color: #fff;
+    border-color: var(--op-color);
+    box-shadow: 0 0 0 2px var(--op-bg);
 }
 
 .op-info { min-width: 0; flex: 1; }

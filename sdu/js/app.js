@@ -90,7 +90,15 @@
 
             const icon = document.createElement('span');
             icon.className = 'op-icon';
-            icon.textContent = op.shortName.slice(0, 1);
+            if (op.icon) {
+                const img = document.createElement('img');
+                img.src = op.icon;
+                img.alt = op.name + '图标';
+                img.draggable = false;
+                icon.appendChild(img);
+            } else {
+                icon.textContent = op.shortName.slice(0, 1);
+            }
 
             const info = document.createElement('span');
             info.className = 'op-info';
