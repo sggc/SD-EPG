@@ -1694,12 +1694,22 @@ class UIHandler {
             return cleaned;
         }
 
-        // 去掉全角/半角括号及其内容，如（高清）、(HD)、（4K超高清）等
-        // 但保留含4K的括号内容（去掉其他修饰词）
-        cleaned = cleaned.replace(/[（(]\s*([^）)]*?)\s*[）)]/g, (match, inner) => {
-            if (/4K/i.test(inner)) return '4K';
+        // 去掉括号及其内容：兼容圆括号（）/()、方括号[]、方头括号【】
+        //  - 分辨率标记（如 [3840x2160]、[1920×1080]、[2160P]）直接去掉
+        //  - 含 4K/8K 的括号内容保留为画质标识（如 (4K) → 4K）
+        cleaned = cleaned.replace(/[（(\[【]\s*([^）)\]】]*?)\s*[）)\]】]/g, (match, inner) => {
+            const tag = inner.trim();
+            if (/^\d{3,4}\s*[x×X*]\s*\d{3,4}$/i.test(tag)) return '';
+            if (/^\d{3,4}[pP]$/i.test(tag)) return '';
+            if (/^(HD|UHD|FHD|SD|高清|超高清|标清)$/i.test(tag)) return '';
+            if (/8K/i.test(tag)) return '8K';
+            if (/4K/i.test(tag)) return '4K';
             return '';
         });
+
+        // 去掉尾部分辨率/画质标记（如 " 3840x2160"、" 2160P"）
+        cleaned = cleaned.replace(/[\s\-_]*\d{3,4}\s*[x×X*]\s*\d{3,4}\s*$/i, '');
+        cleaned = cleaned.replace(/[\s\-_]*\d{3,4}[pP]\s*$/i, '');
 
         // 去掉HD/高清/超高清/标清等后缀（但保留4K）
         cleaned = cleaned.replace(/\s*(HD|hd|Hd|UHD|uhd|FHD|fhd|SD|sd)\s*$/g, '');
@@ -1715,6 +1725,9 @@ class UIHandler {
 
         // 去掉多余空格、连字符和下划线
         cleaned = cleaned.replace(/[\s\-_]+/g, '').trim();
+
+        // 去重紧邻的重复画质标记（如 "北京卫视4K4K" → "北京卫视4K"）
+        cleaned = cleaned.replace(/(4K|8K)\1+/gi, '$1');
 
         // 去掉+数字后缀（如+1 +2，但CCTV5+保留）
         cleaned = cleaned.replace(/\+(\d+)$/g, '');
