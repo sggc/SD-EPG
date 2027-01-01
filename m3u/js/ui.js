@@ -1707,6 +1707,12 @@ class UIHandler {
             return '';
         });
 
+        // 去掉帧率标记（如 25fps、50fps、25帧，兼容残缺括号写法如 "25fps]"）
+        cleaned = cleaned.replace(/[\s\-_]*[\[\(（【]?\s*\d{2,3}\s*(?:fps|帧)\s*[\]\)）】]?/gi, '');
+
+        // 清除清洗后残留的孤立方括号/方头括号（如 "[3840x2160" 缺右括号留下的 "["）
+        cleaned = cleaned.replace(/[\[\]【】]/g, '');
+
         // 去掉尾部分辨率/画质标记（如 " 3840x2160"、" 2160P"）
         cleaned = cleaned.replace(/[\s\-_]*\d{3,4}\s*[x×X*]\s*\d{3,4}\s*$/i, '');
         cleaned = cleaned.replace(/[\s\-_]*\d{3,4}[pP]\s*$/i, '');
